@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>OmniPhenoR Instance Segmentation: Individual Organs, Masks, and Traits</title>
+  <style>
+html {
+color: #1a1a1a;
+background-color: #fdfdfd;
+}
+body {
+margin: 0 auto;
+max-width: 36em;
+padding-left: 50px;
+padding-right: 50px;
+padding-top: 50px;
+padding-bottom: 50px;
+hyphens: auto;
+overflow-wrap: break-word;
+text-rendering: optimizeLegibility;
+font-kerning: normal;
+}
+@media (max-width: 600px) {
+body {
+font-size: 0.9em;
+padding: 12px;
+}
+h1 {
+font-size: 1.8em;
+}
+}
+@media print {
+html {
+background-color: white;
+}
+body {
+background-color: transparent;
+color: black;
+font-size: 12pt;
+}
+p, h2, h3 {
+orphans: 3;
+widows: 3;
+}
+h2, h3, h4 {
+page-break-after: avoid;
+}
+}
+p {
+margin: 1em 0;
+}
+a {
+color: #1a1a1a;
+}
+a:visited {
+color: #1a1a1a;
+}
+img {
+max-width: 100%;
+}
+svg {
+height: auto;
+max-width: 100%;
+}
+h1, h2, h3, h4, h5, h6 {
+margin-top: 1.4em;
+}
+h5, h6 {
+font-size: 1em;
+font-style: italic;
+}
+h6 {
+font-weight: normal;
+}
+ol, ul {
+padding-left: 1.7em;
+margin-top: 1em;
+}
+li > ol, li > ul {
+margin-top: 0;
+}
+blockquote {
+margin: 1em 0 1em 1.7em;
+padding-left: 1em;
+border-left: 2px solid #e6e6e6;
+color: #606060;
+}
+code {
+font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+font-size: 85%;
+margin: 0;
+hyphens: manual;
+}
+pre {
+margin: 1em 0;
+overflow: auto;
+}
+pre code {
+padding: 0;
+overflow: visible;
+overflow-wrap: normal;
+}
+.sourceCode {
+background-color: transparent;
+overflow: visible;
+}
+hr {
+background-color: #1a1a1a;
+border: none;
+height: 1px;
+margin: 1em 0;
+}
+table {
+margin: 1em 0;
+border-collapse: collapse;
+width: 100%;
+overflow-x: auto;
+display: block;
+font-variant-numeric: lining-nums tabular-nums;
+}
+table caption {
+margin-bottom: 0.75em;
+}
+tbody {
+margin-top: 0.5em;
+border-top: 1px solid #1a1a1a;
+border-bottom: 1px solid #1a1a1a;
+}
+th {
+border-top: 1px solid #1a1a1a;
+padding: 0.25em 0.5em 0.25em 0.5em;
+}
+td {
+padding: 0.125em 0.5em 0.25em 0.5em;
+}
+header {
+margin-bottom: 4em;
+text-align: center;
+}
+#TOC li {
+list-style: none;
+}
+#TOC ul {
+padding-left: 1.3em;
+}
+#TOC > ul {
+padding-left: 0;
+}
+#TOC a:not(:hover) {
+text-decoration: none;
+}
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+
+div.csl-bib-body { }
+div.csl-entry {
+clear: both;
+margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+margin-left:2em;
+text-indent:-2em;
+}
+div.csl-left-margin {
+min-width:2em;
+float:left;
+}
+div.csl-right-inline {
+margin-left:2em;
+padding-left:1em;
+}
+div.csl-indent {
+margin-left: 2em;
+} </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">OmniPhenoR Instance Segmentation: Individual Organs,
+Masks, and Traits</h1>
+</header>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#purpose" id="toc-purpose">Purpose</a></li>
+<li><a href="#build-instances-from-known-masks" id="toc-build-instances-from-known-masks">1. Build instances from known
+masks</a></li>
+<li><a href="#function-adapter" id="toc-function-adapter">3. Function
+adapter</a></li>
+<li><a href="#leaf-specific-disease-severity" id="toc-leaf-specific-disease-severity">5. Leaf-specific disease
+severity</a></li>
+<li><a href="#aggregating-to-plant-level" id="toc-aggregating-to-plant-level">7. Aggregating to plant
+level</a></li>
+<li><a href="#failure-modes" id="toc-failure-modes">8. Failure modes</a>
+<ul>
+<li><a href="#touching-leaves" id="toc-touching-leaves">Touching
+leaves</a></li>
+<li><a href="#fragmentation" id="toc-fragmentation">Fragmentation</a></li>
+<li><a href="#occlusion" id="toc-occlusion">Occlusion</a></li>
+<li><a href="#partial-image-borders" id="toc-partial-image-borders">Partial image borders</a></li>
+</ul></li>
+<li><a href="#validation-targets" id="toc-validation-targets">9.
+Validation targets</a></li>
+<li><a href="#reporting-language" id="toc-reporting-language">10.
+Reporting language</a></li>
+<li><a href="#final-perspective" id="toc-final-perspective">Final
+perspective</a></li>
+</ul>
+</nav>
+<p><code>{r setup, include=FALSE} knitr::opts_chunk$set(collapse=TRUE, comment=&quot;#&gt;&quot;, fig.width=7, fig.height=5)</code></p>
+<h2 id="purpose">Purpose</h2>
+<p>Semantic segmentation labels pixels by class but does not necessarily
+preserve object identity. Instance segmentation provides a separate mask
+for each object. This is essential when the phenotype depends on
+individual leaves, fruits, seeds, lesions, or overlapping organs. Mask
+R-CNN is a canonical instance-segmentation framework that couples object
+detection with an object-specific mask branch <span class="citation" data-cites="He2017_MaskRCNN">(<a href="#ref-He2017_MaskRCNN" role="doc-biblioref">He et al. 2017</a>)</span>.</p>
+<p><svg id="svg_9583f21c755fbab4506e" width="1000" height="420" viewBox="0 0 1000 420"><rect width="1000" height="420" fill="white" /><text x="500" y="42" text-anchor="middle" font-family="Arial" font-size="28" font-weight="bold">Semantic mask versus instance-aware phenotyping</text><rect x="55" y="90" width="380" height="255" rx="18" fill="#f4f6f8" stroke="#1f2937" stroke-width="2" /><text x="245" y="125" text-anchor="middle" font-family="Arial" font-size="22" font-weight="bold">Semantic segmentation</text><ellipse cx="205" cy="220" rx="92" ry="62" transform="rotate(-18 205 220)" fill="#7fbf7f" fill-opacity="0.85"></ellipse><ellipse cx="285" cy="225" rx="92" ry="62" transform="rotate(18 285 225)" fill="#7fbf7f" fill-opacity="0.85"></ellipse><text x="245" y="318" text-anchor="middle" font-family="Arial" font-size="18">one class mask, object identity lost</text><path d="M455 218 L545 218" stroke="#1f2937" stroke-width="4" marker-end="url(#a)" /><defs><marker id="svg_9583f21c755fbab4506e_a" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#1f2937" /></marker></defs><rect x="565" y="90" width="380" height="255" rx="18" fill="#f4f6f8" stroke="#1f2937" stroke-width="2" /><text x="755" y="125" text-anchor="middle" font-family="Arial" font-size="22" font-weight="bold">Instance segmentation</text><ellipse cx="710" cy="220" rx="92" ry="62" transform="rotate(-18 710 220)" fill="#7fbf7f" fill-opacity="0.65" stroke="#275d38" stroke-width="3"></ellipse><ellipse cx="800" cy="225" rx="92" ry="62" transform="rotate(18 800 225)" fill="#9bb7e0" fill-opacity="0.65" stroke="#334e7d" stroke-width="3"></ellipse><text x="680" y="170" font-family="Arial" font-size="18">leaf 1</text><text x="820" y="175" font-family="Arial" font-size="18">leaf 2</text><text x="755" y="318" text-anchor="middle" font-family="Arial" font-size="18">separate masks → per-organ traits</text></svg></p>
+<h2 id="build-instances-from-known-masks">1. Build instances from known
+masks</h2>
+<p>```{r build} m1 &lt;- matrix(FALSE, 60, 80) m1[8:35, 10:40] &lt;-
+TRUE m2 &lt;- matrix(FALSE, 60, 80) m2[25:55, 45:72] &lt;- TRUE</p>
+<p>inst &lt;- pheno_instances( list(m1, m2), classes = c(“leaf”,
+“leaf”), confidence = c(.98, .94), image_id = “plant_A” ) inst</p>
+<pre><code>
+The canonical object contains a metadata table and a list of masks with common dimensions.
+
+## 2. Reuse morphology instead of creating a second API
+
+```{r morphology}
+pheno_morphology(inst)</code></pre>
+<p>This is an important design choice. Morphological definitions should
+remain stable when the mask source changes. A native threshold mask, an
+R <code>torch</code> prediction, or an external instance model can
+therefore be measured by the same downstream implementation.</p>
+<h2 id="function-adapter">3. Function adapter</h2>
+<p>```{r adapter} mock_instance_model &lt;- function(img) { a &lt;-
+matrix(FALSE, 64, 64) b &lt;- matrix(FALSE, 64, 64) a[8:32, 5:30] &lt;-
+TRUE b[28:58, 35:60] &lt;- TRUE list( masks = list(a, b), classes =
+c(“leaf”, “leaf”), confidence = c(.93, .87) ) }</p>
+<p>pred &lt;- pheno_segment_instances( matrix(0, 64, 64), model =
+mock_instance_model, image_id = “plant_B” ) pred</p>
+<pre><code>
+The same adapter interface can wrap a Python model, a local executable, or another R package.
+
+## 4. Overlapping predictions
+
+Two tiles or two ensemble members may detect the same organ.
+
+```{r merge}
+pheno_merge_instances(pred, pred, iou_threshold=.8)</code></pre>
+<p>Instance merging uses mask IoU, which is more informative than box
+IoU when masks are available.</p>
+<h2 id="leaf-specific-disease-severity">5. Leaf-specific disease
+severity</h2>
+<p>A plant-level severity can hide strong within-plant heterogeneity.
+Instance segmentation allows disease to be quantified per organ.</p>
+<p>```{r disease} leaf &lt;- matrix(FALSE, 50, 50) leaf[5:45, 5:45]
+&lt;- TRUE lesion &lt;- matrix(FALSE, 50, 50) lesion[15:25, 18:30] &lt;-
+TRUE</p>
+<p>leaf_i &lt;- pheno_instances(list(leaf), “leaf”, 1) lesion_i &lt;-
+pheno_instances(list(lesion), “lesion”, 1)</p>
+<p>pheno_disease_instances(leaf_i, lesion_i)</p>
+<pre><code>
+The output distinguishes leaf area from lesion area and reports severity as a percentage of each leaf mask.
+
+## 6. Object identity and pseudo-replication
+
+If ten leaves are measured from one plant, those ten rows are not automatically ten independent experimental replicates. The object hierarchy should remain explicit:
+
+```text
+study
+└── environment
+    └── plot
+        └── plant
+            └── leaf
+                └── lesion</code></pre>
+<p>Object-level data can be valuable for within-plant variability, but
+treatment inference normally needs the design’s experimental unit.</p>
+<h2 id="aggregating-to-plant-level">7. Aggregating to plant level</h2>
+<p>```{r aggregate} traits &lt;- pheno_morphology(inst) traits$plant_id
+&lt;- “plant_A”</p>
+<p>pheno_aggregate_traits( traits, by = “plant_id”, traits =
+c(“area_px”, “circularity”), functions = c(“mean”, “median”, “sum”) )
+```</p>
+<p>For <code>circularity</code>, a sum is usually not scientifically
+meaningful; this example deliberately illustrates why aggregation
+functions must be selected trait by trait rather than automatically.</p>
+<h2 id="failure-modes">8. Failure modes</h2>
+<h3 id="touching-leaves">Touching leaves</h3>
+<p>A segmentation model may merge two leaves into one mask. Detection
+metrics can still look good if the bounding box is approximately
+correct, while leaf count and individual area are wrong.</p>
+<h3 id="fragmentation">Fragmentation</h3>
+<p>One leaf can be split into several masks, inflating counts and
+changing the area distribution.</p>
+<h3 id="occlusion">Occlusion</h3>
+<p>A visible leaf area is not necessarily total biological leaf area.
+Decide whether the phenotype is visible area or reconstructed full
+area.</p>
+<h3 id="partial-image-borders">Partial image borders</h3>
+<p>Objects cut by the frame should be flagged or excluded according to a
+prespecified rule.</p>
+<h2 id="validation-targets">9. Validation targets</h2>
+<p>For instance phenotyping, validate at several levels:</p>
+<ol type="1">
+<li>object detection recall;</li>
+<li>one-to-one object matching;</li>
+<li>mask IoU/Dice;</li>
+<li>count bias;</li>
+<li>individual trait bias;</li>
+<li>plant-level aggregated trait bias.</li>
+</ol>
+<p>An improvement at one level does not guarantee an improvement at
+another.</p>
+<h2 id="reporting-language">10. Reporting language</h2>
+<p>State whether morphology was calculated on visible masks or
+reconstructed masks, how duplicate instances were merged, what
+confidence threshold was used, how partial objects were treated, and how
+object-level measurements were aggregated to the experimental unit.</p>
+<h2 id="final-perspective">Final perspective</h2>
+<p>Instance segmentation is the bridge between modern computer vision
+and organ-level phenotyping. OmniPhenoR makes that bridge explicit by
+preserving one mask per object and reusing common morphology, disease,
+identity, and validation tools.</p>
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list">
+<div id="ref-He2017_MaskRCNN" class="csl-entry" role="listitem">
+He, Kaiming, Georgia Gkioxari, Piotr Dollar, and Ross Girshick. 2017.
+<span>“Mask r-CNN.”</span> In <em>2017 IEEE International Conference on
+Computer Vision (ICCV)</em>, 2961–69. <a href="https://doi.org/10.1109/ICCV.2017.322">https://doi.org/10.1109/ICCV.2017.322</a>.
+</div>
+</div>
+</body>
+</html>

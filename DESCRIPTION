@@ -1,0 +1,59 @@
+Package: OmniPhenoR
+Type: Package
+Title: Unified Multiscale Plant Digital Phenotyping Workflows
+Version: 1.0.0
+Authors@R: c(
+    person(given = "Walter Esfrain", family = "Pereira", role = c("aut", "cre", "cph"),
+           email = "wep69@cca.ufpb.br", comment = c(ORCID = "0000-0003-1085-0191")),
+    person(given = "Magali Haidee", family = "Pereira Martinez", role = "aut",
+           comment = c(ORCID = "0009-0009-5419-959X"))
+  )
+Description: Provides an R-first, capability-based API for end-to-end digital
+    plant phenotyping. Version 1.0.0 consolidates the validated architecture
+    developed across the 0.1.0-0.5.0 series: classical image phenotyping,
+    R-native deep learning, optional external computer-vision backends,
+    longitudinal and repeated phenotyping, experiment-level data infrastructure,
+    provenance and integrity manifests, optional Arrow/Parquet and DuckDB
+    storage, MIAPPE 1.2-aligned interoperability, BrAPI v2 client adapters,
+    FAIR evidence audits, and portable reproducibility bundles. The core
+    remains usable without Python, GPU hardware, network access, Arrow, DuckDB,
+    or mixed-model backends.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.3.0)
+Imports:
+    digest,
+    ggplot2,
+    tibble
+Suggests:
+    changepoint,
+    jsonlite,
+    arrow,
+    EBImage,
+    knitr,
+    magick,
+    OpenImageR,
+    pliman,
+    reticulate,
+    rmarkdown,
+    sf,
+    terra,
+    testthat (>= 3.0.0),
+    torch,
+    torchvision,
+    waveslim,
+    nlme,
+    lme4,
+    glmmTMB,
+    emmeans,
+    mgcv,
+    zoo,
+    DBI,
+    duckdb,
+    httr2
+URL: https://github.com/wep69/OmniPhenoR
+BugReports: https://github.com/wep69/OmniPhenoR/issues
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.0

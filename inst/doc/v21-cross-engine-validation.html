@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>OmniPhenoR Cross-Engine Validation: Classical R, Torch, PlantCV, and External Models</title>
+  <style>
+html {
+color: #1a1a1a;
+background-color: #fdfdfd;
+}
+body {
+margin: 0 auto;
+max-width: 36em;
+padding-left: 50px;
+padding-right: 50px;
+padding-top: 50px;
+padding-bottom: 50px;
+hyphens: auto;
+overflow-wrap: break-word;
+text-rendering: optimizeLegibility;
+font-kerning: normal;
+}
+@media (max-width: 600px) {
+body {
+font-size: 0.9em;
+padding: 12px;
+}
+h1 {
+font-size: 1.8em;
+}
+}
+@media print {
+html {
+background-color: white;
+}
+body {
+background-color: transparent;
+color: black;
+font-size: 12pt;
+}
+p, h2, h3 {
+orphans: 3;
+widows: 3;
+}
+h2, h3, h4 {
+page-break-after: avoid;
+}
+}
+p {
+margin: 1em 0;
+}
+a {
+color: #1a1a1a;
+}
+a:visited {
+color: #1a1a1a;
+}
+img {
+max-width: 100%;
+}
+svg {
+height: auto;
+max-width: 100%;
+}
+h1, h2, h3, h4, h5, h6 {
+margin-top: 1.4em;
+}
+h5, h6 {
+font-size: 1em;
+font-style: italic;
+}
+h6 {
+font-weight: normal;
+}
+ol, ul {
+padding-left: 1.7em;
+margin-top: 1em;
+}
+li > ol, li > ul {
+margin-top: 0;
+}
+blockquote {
+margin: 1em 0 1em 1.7em;
+padding-left: 1em;
+border-left: 2px solid #e6e6e6;
+color: #606060;
+}
+code {
+font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+font-size: 85%;
+margin: 0;
+hyphens: manual;
+}
+pre {
+margin: 1em 0;
+overflow: auto;
+}
+pre code {
+padding: 0;
+overflow: visible;
+overflow-wrap: normal;
+}
+.sourceCode {
+background-color: transparent;
+overflow: visible;
+}
+hr {
+background-color: #1a1a1a;
+border: none;
+height: 1px;
+margin: 1em 0;
+}
+table {
+margin: 1em 0;
+border-collapse: collapse;
+width: 100%;
+overflow-x: auto;
+display: block;
+font-variant-numeric: lining-nums tabular-nums;
+}
+table caption {
+margin-bottom: 0.75em;
+}
+tbody {
+margin-top: 0.5em;
+border-top: 1px solid #1a1a1a;
+border-bottom: 1px solid #1a1a1a;
+}
+th {
+border-top: 1px solid #1a1a1a;
+padding: 0.25em 0.5em 0.25em 0.5em;
+}
+td {
+padding: 0.125em 0.5em 0.25em 0.5em;
+}
+header {
+margin-bottom: 4em;
+text-align: center;
+}
+#TOC li {
+list-style: none;
+}
+#TOC ul {
+padding-left: 1.3em;
+}
+#TOC > ul {
+padding-left: 0;
+}
+#TOC a:not(:hover) {
+text-decoration: none;
+}
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">OmniPhenoR Cross-Engine Validation: Classical R,
+Torch, PlantCV, and External Models</h1>
+</header>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#purpose" id="toc-purpose">Purpose</a></li>
+<li><a href="#segmentation-comparison" id="toc-segmentation-comparison">1. Segmentation comparison</a></li>
+<li><a href="#different-questions-require-different-metrics" id="toc-different-questions-require-different-metrics">3. Different
+questions require different metrics</a></li>
+<li><a href="#compare-final-traits" id="toc-compare-final-traits">4.
+Compare final traits</a></li>
+<li><a href="#benchmark-computation-separately" id="toc-benchmark-computation-separately">5. Benchmark computation
+separately</a></li>
+<li><a href="#ensemble-as-a-sensitivity-tool" id="toc-ensemble-as-a-sensitivity-tool">6. Ensemble as a sensitivity
+tool</a></li>
+<li><a href="#frozen-example" id="toc-frozen-example">7. Frozen
+example</a></li>
+<li><a href="#avoid-unfair-comparisons" id="toc-avoid-unfair-comparisons">8. Avoid unfair comparisons</a></li>
+<li><a href="#sensitivity-analysis-without-treatment-driven-tuning" id="toc-sensitivity-analysis-without-treatment-driven-tuning">9.
+Sensitivity analysis without treatment-driven tuning</a></li>
+<li><a href="#reporting-cross-engine-results" id="toc-reporting-cross-engine-results">10. Reporting cross-engine
+results</a></li>
+<li><a href="#final-perspective" id="toc-final-perspective">Final
+perspective</a></li>
+</ul>
+</nav>
+<p><code>{r setup, include=FALSE} knitr::opts_chunk$set(collapse=TRUE, comment=&quot;#&gt;&quot;, fig.width=7, fig.height=5)</code></p>
+<h2 id="purpose">Purpose</h2>
+<p>A package that supports several engines should not imply that they
+are interchangeable. OmniPhenoR 0.3.0 makes cross-engine comparison
+explicit so that a researcher can evaluate whether different defensible
+processing methods lead to materially different phenotypes.</p>
+<p><svg id="svg_f71546945a3b51e3a610" width="1100" height="430" viewBox="0 0 1100 430"><rect width="1100" height="430" fill="white" /><text x="550" y="42" text-anchor="middle" font-family="Arial" font-size="28" font-weight="bold">Cross-engine validation asks whether the phenotype changes</text><defs><marker id="svg_f71546945a3b51e3a610_d" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#25364a" /></marker></defs><g font-family="Arial" text-anchor="middle" font-size="17"><rect x="35" y="100" width="175" height="75" rx="12" fill="#f4f4f4" stroke="#333" /><text x="122" y="132" font-weight="bold">Same image</text><text x="122" y="156">same truth</text><rect x="290" y="72" width="150" height="60" rx="10" fill="#eef7ef" stroke="#275d38" /><text x="365" y="108">Native R</text><rect x="290" y="145" width="150" height="60" rx="10" fill="#eef4fb" stroke="#334e7d" /><text x="365" y="181">R torch</text><rect x="290" y="218" width="150" height="60" rx="10" fill="#f7f2e8" stroke="#7a5c20" /><text x="365" y="254">PlantCV</text><rect x="290" y="291" width="150" height="60" rx="10" fill="#f7eef8" stroke="#6b3f70" /><text x="365" y="327">External model</text><rect x="555" y="130" width="205" height="150" rx="14" fill="#fafafa" stroke="#333" /><text x="657" y="164" font-weight="bold">Technical metrics</text><text x="657" y="194">Dice / IoU</text><text x="657" y="222">precision / recall</text><text x="657" y="250">runtime / resources</text><rect x="855" y="130" width="205" height="150" rx="14" fill="#fff7e8" stroke="#8a5a00" stroke-width="2" /><text x="957" y="164" font-weight="bold">Scientific endpoint</text><text x="957" y="194">area bias</text><text x="957" y="222">severity bias</text><text x="957" y="250">count / trait stability</text></g><path d="M210 137 L278 102" stroke="#25364a" stroke-width="3" marker-end="url(#d)" /><path d="M210 137 L278 175" stroke="#25364a" stroke-width="3" marker-end="url(#d)" /><path d="M210 137 L278 248" stroke="#25364a" stroke-width="3" marker-end="url(#d)" /><path d="M210 137 L278 321" stroke="#25364a" stroke-width="3" marker-end="url(#d)" /><path d="M440 102 L545 165" stroke="#25364a" stroke-width="3" marker-end="url(#d)" /><path d="M440 175 L545 190" stroke="#25364a" stroke-width="3" marker-end="url(#d)" /><path d="M440 248 L545 220" stroke="#25364a" stroke-width="3" marker-end="url(#d)" /><path d="M440 321 L545 245" stroke="#25364a" stroke-width="3" marker-end="url(#d)" /><path d="M760 205 L845 205" stroke="#25364a" stroke-width="4" marker-end="url(#d)" /><text x="550" y="395" text-anchor="middle" font-family="Arial" font-size="18">A technically different mask may be scientifically equivalent, or a small mask difference may materially bias the derived trait.</text></svg></p>
+<h2 id="segmentation-comparison">1. Segmentation comparison</h2>
+<p>```{r seg-compare} truth &lt;- pheno_data(“leaf_mask”) img &lt;-
+pheno_data(“leaf_rgb”)</p>
+<p>native &lt;- pheno_segment(img, “ExG”) perfect &lt;- truth</p>
+<p>pheno_cross_engine_validate( truth, native=native, reference=perfect,
+type=“segmentation” )</p>
+<pre><code>
+The point is not to force agreement. Disagreement can reveal sensitivity to background, color, boundary definition, or model assumptions.
+
+## 2. Detection comparison
+
+```{r det-compare}
+truth_d &lt;- pheno_detection(data.frame(
+  class=&quot;flower&quot;,confidence=1,
+  xmin=10,ymin=10,xmax=40,ymax=45
+))
+
+model_a &lt;- pheno_detection(data.frame(
+  class=&quot;flower&quot;,confidence=.9,
+  xmin=11,ymin=11,xmax=41,ymax=44
+))
+
+model_b &lt;- pheno_detection(data.frame(
+  class=&quot;flower&quot;,confidence=.8,
+  xmin=8,ymin=9,xmax=38,ymax=46
+))
+
+pheno_cross_engine_validate(
+  truth_d,
+  A=model_a,
+  B=model_b,
+  type=&quot;detection&quot;
+)</code></pre>
+<h2 id="different-questions-require-different-metrics">3. Different
+questions require different metrics</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Scientific endpoint</th>
+<th>High-priority validation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>leaf area</td>
+<td>area bias, repeatability, mask boundary</td>
+</tr>
+<tr class="even">
+<td>disease severity</td>
+<td>lesion area bias, severity bias</td>
+</tr>
+<tr class="odd">
+<td>flower count</td>
+<td>count bias, recall, false positives</td>
+</tr>
+<tr class="even">
+<td>leaf shape</td>
+<td>contour fidelity, shape metrics</td>
+</tr>
+<tr class="odd">
+<td>spatial location</td>
+<td>centroid/coordinate error</td>
+</tr>
+<tr class="even">
+<td>per-organ variability</td>
+<td>one-to-one instance matching</td>
+</tr>
+</tbody>
+</table>
+<p>Dice or IoU alone is rarely sufficient for every endpoint.</p>
+<h2 id="compare-final-traits">4. Compare final traits</h2>
+<p><code>{r trait-compare} pheno_trait_metrics(   truth=c(100,120,90,135,110),   prediction=c(98,123,88,132,111) )</code></p>
+<p>If two engines have similar segmentation metrics but one has much
+smaller trait bias, the latter may be scientifically preferable.</p>
+<h2 id="benchmark-computation-separately">5. Benchmark computation
+separately</h2>
+<p>Accuracy and runtime are different dimensions.</p>
+<p><code>{r benchmark} img &lt;- pheno_data(&quot;leaf_rgb&quot;) pheno_benchmark(   img,   methods=list(     native=function(z) pheno_segment(z,&quot;ExG&quot;),     rgb=function(z) pheno_rgb_indices(z,c(&quot;ExG&quot;,&quot;GLI&quot;))   ),   repetitions=1 )</code></p>
+<p>Heavy GPU benchmarks should be run separately and frozen as release
+artifacts. Do not make every package installation repeat them.</p>
+<h2 id="ensemble-as-a-sensitivity-tool">6. Ensemble as a sensitivity
+tool</h2>
+<p><code>{r ensemble} m &lt;- pheno_data(&quot;leaf_mask&quot;) consensus &lt;- pheno_ensemble(m, m, threshold=.5) consensus</code></p>
+<p>An ensemble can be used to quantify agreement rather than blindly
+replacing a validated primary method. For example, the fraction of
+pixels where methods disagree can become a QC indicator.</p>
+<h2 id="frozen-example">7. Frozen example</h2>
+<p><code>{r frozen} pheno_example_result(&quot;cross_engine_demo&quot;)</code></p>
+<p>This compact table is distributed with the package. A heavy
+real-backend benchmark can be regenerated separately by the
+developer.</p>
+<h2 id="avoid-unfair-comparisons">8. Avoid unfair comparisons</h2>
+<p>Common sources of unfair comparison include:</p>
+<ul>
+<li>different image resizing;</li>
+<li>different test sets;</li>
+<li>different confidence thresholds;</li>
+<li>tuning one model on the test data;</li>
+<li>comparing CPU runtime to GPU runtime without reporting
+hardware;</li>
+<li>using different class definitions;</li>
+<li>including preprocessing time for one engine but not another.</li>
+</ul>
+<p>A benchmark table should state exactly what was timed.</p>
+<h2 id="sensitivity-analysis-without-treatment-driven-tuning">9.
+Sensitivity analysis without treatment-driven tuning</h2>
+<p>Processing choices should be selected using independent annotation,
+repeatability, physical references, or prespecified sensitivity
+analyses. They should not be optimized to maximize downstream
+significance.</p>
+<p>A useful strategy is to freeze a small set of defensible alternatives
+and ask whether the scientific conclusion changes materially.</p>
+<h2 id="reporting-cross-engine-results">10. Reporting cross-engine
+results</h2>
+<p>A concise report should state:</p>
+<ul>
+<li>primary engine and why it was chosen;</li>
+<li>alternative engines used for sensitivity analysis;</li>
+<li>validation set and annotation procedure;</li>
+<li>accuracy metrics;</li>
+<li>phenotype bias metrics;</li>
+<li>hardware/runtime conditions;</li>
+<li>model hashes and versions;</li>
+<li>whether scientific conclusions were stable.</li>
+</ul>
+<h2 id="final-perspective">Final perspective</h2>
+<p>Cross-engine validation turns backend diversity from a software
+feature into a scientific diagnostic. The objective is not to crown a
+universally best engine but to understand whether the phenotype is
+stable under reasonable analytical alternatives.</p>
+</body>
+</html>

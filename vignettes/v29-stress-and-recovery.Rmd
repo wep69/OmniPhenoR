@@ -1,0 +1,169 @@
+---
+title: "OmniPhenoR Stress and Recovery: Event-Centred Dynamic Phenotypes"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
+bibliography: references.bib
+link-citations: true
+vignette: >
+  %\VignetteIndexEntry{OmniPhenoR Stress and Recovery: Event-Centred Dynamic Phenotypes}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse=TRUE, comment="#>", fig.width=7, fig.height=5)
+library(OmniPhenoR)
+```
+
+
+## Purpose
+
+Stress experiments often contain explicit interventions: irrigation stop, heat exposure, inoculation, herbicide application, nutrient withdrawal, or rewatering. Version 0.4.0 represents those events explicitly and derives response and recovery traits without discarding the original trajectory.
+
+![](assets/stress-recovery.png)
+
+## 1. Teaching drought-recovery series
+
+```{r data}
+d <- pheno_data("drought_recovery")
+head(d)
+```
+
+The stress treatment begins at day 14 and recovery begins at day 24.
+
+## 2. Record the events
+
+```{r events}
+events <- pheno_event(
+  event = c("irrigation_stop", "rewatering"),
+  time = c(14,24),
+  type = c("stress", "recovery")
+)
+events
+```
+
+An event table can be stored with the project metadata so the same event definitions are reused across traits.
+
+## 3. Event-centred response
+
+```{r response}
+r <- pheno_event_response(
+  d,
+  time = "day",
+  value = "canopy_cover",
+  event_time = 14,
+  group = "plant_id",
+  pre = 7,
+  post = 14
+)
+r
+```
+
+The baseline is estimated from the pre-event window. The response is the largest absolute deviation from baseline in the post-event window.
+
+## 4. Preserve treatment identity
+
+```{r grouped-response}
+r2 <- pheno_event_response(
+  d,
+  "day",
+  "green_fraction",
+  event_time = 14,
+  group = c("treatment", "plant_id")
+)
+r2
+```
+
+Again, treatment is not the subject. Plant identity remains explicit.
+
+## 5. Stress and recovery traits
+
+```{r stress-response}
+stress <- subset(d, treatment == "stress")
+sr <- pheno_stress_response(
+  stress,
+  time = "day",
+  value = "canopy_cover",
+  stress_start = 14,
+  recovery_start = 24,
+  group = "plant_id"
+)
+sr
+```
+
+The output includes baseline, stress extreme, response magnitude, recovery fraction, and a resilience-like trajectory index. The formula is intentionally recorded by the function implementation and should be reported rather than referred to only as a generic “resilience index.”
+
+## 6. Different traits can show different response timing
+
+```{r two-traits}
+cover <- pheno_stress_response(stress,"day","canopy_cover",14,24,"plant_id")
+green <- pheno_stress_response(stress,"day","green_fraction",14,24,"plant_id")
+cover
+green
+```
+
+Canopy closure and greenness may respond at different rates because they represent different biological processes.
+
+## 7. Derivative of recovery
+
+```{r recovery-rate}
+p <- subset(stress, plant_id == "R06")
+pheno_derivative(
+  p[p$day >= 24, ],
+  "day",
+  "canopy_cover",
+  smooth = "spline"
+)
+```
+
+The derivative after rewatering can quantify recovery velocity. Acquisition frequency must be adequate for the derivative to be scientifically stable.
+
+## 8. Environmental context
+
+A stress event should be interpreted with environmental records. An irrigation stop during low VPD is not equivalent to the same duration under high VPD.
+
+```{r environment}
+w <- subset(pheno_data("weather_series"), environment == "E1")
+win <- pheno_environment_window(
+  w,
+  "day",
+  c("vpd", "rain", "soil_moisture"),
+  window = 5,
+  functions = c("mean", "sum", "min")
+)
+head(win)
+```
+
+## 9. Baseline definition matters
+
+Possible baselines include a single pre-event measurement, mean of several measurements, model-predicted counterfactual trajectory, or paired control. OmniPhenoR's simple event response uses a pre-event window and is transparent about that choice.
+
+## 10. Recovery is not always return to baseline
+
+A plant can resume growth without returning to the absolute pre-stress canopy value. Therefore distinguish:
+
+- recovery of the measured trait;
+- recovery of growth rate;
+- return to control trajectory;
+- final yield recovery.
+
+These are different endpoints.
+
+## Reporting checklist
+
+Report event timing, baseline window, stress/recovery phase definitions, phenotype, subject identity, acquisition frequency, environmental conditions, response direction, recovery formula, treatment assignment, missing data, and whether recovery was evaluated relative to baseline or controls.
+
+## Final perspective
+
+Explicit event-centered phenotyping turns stress experiments from a collection of before/after images into a reproducible dynamic analysis of baseline, response magnitude, timing, and recovery.
+
+
+## Extended worked interpretation
+
+Stress experiments often contain three scientifically distinct phases: baseline, perturbation and recovery. A single treatment mean across the entire experiment can hide whether genotypes differ in initial sensitivity, time to the stress extreme or capacity to recover. Event-relative traits make those components explicit.
+
+The direction of the response must also be considered. A drought-sensitive canopy trait may decline, while a stress-related color or thermal index may increase. The implementation uses deviation from baseline so both directions can be represented, but interpretation must retain the original trait meaning.
+
+Recovery should not be inferred from the final observation alone when the trajectory oscillates after rewatering. Inspect the complete recovery phase and, for important studies, complement endpoint recovery fractions with integrated loss or a fitted recovery rate.

@@ -1,0 +1,184 @@
+---
+title: "OmniPhenoR RGB Indices: Definitions, Scaling, Selection, and Validation"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
+bibliography: references.bib
+link-citations: true
+vignette: >
+  %\VignetteIndexEntry{OmniPhenoR RGB Indices: Definitions, Scaling, Selection, and Validation}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse=TRUE, comment="#>", fig.width=7, fig.height=5)
+library(OmniPhenoR)
+```
+
+# 1. Purpose
+
+This focused vignette develops the RGB layer introduced in the long tutorial. The goal is not to encourage calculation of every available index. It shows how to treat visible-band indices as versioned mathematical definitions, how to handle 0-1 and 0-255 encodings, how to compare candidate indices against an explicit region of interest, and how to prevent index selection from leaking downstream biological inference into image preprocessing.
+
+Historical work established normalized chromatic coordinates and excess-green approaches for plant/background discrimination [@Woebbecke1995]. Visible normalized-difference approaches and VARI were developed for vegetation-fraction estimation [@Gitelson2002], while TGI provides a visible-band chlorophyll-oriented formulation [@Hunt2013]. Agricultural image-analysis studies added further transforms and segmentation strategies [@Guijarro2011; @Meyer2004].
+
+# 2. Inspect the registry
+
+```{r registry}
+cat <- pheno_rgb_catalog()
+cat
+as.data.frame(table(cat$family))
+```
+
+Version 0.1.0 contains 59 named descriptors spanning basic color coordinates, channel differences, ratios, vegetation-oriented transforms, and composites. The catalog exposes formula text, scaling behavior, canonical/alias status, and reference keys.
+
+# 3. Teaching image and QC
+
+```{r image}
+img <- pheno_data("leaf_rgb")
+leaf <- pheno_data("leaf_mask")
+pheno_qc(img)
+```
+
+The image is synthetic and deterministic. It is useful for algorithm understanding and exact validation, not biological inference.
+
+# 4. Canonical NGRDI versus NGRDI3
+
+OmniPhenoR defines
+
+\[
+NGRDI = \frac{G-R}{G+R}
+\]
+
+and reserves
+
+\[
+NGRDI3 = \frac{G-R}{R+G+B}
+\]
+
+for the three-channel denominator variant. `GRVI` is retained as an alias of the two-channel definition.
+
+```{r ngrdi}
+p <- data.frame(R=.20,G=.60,B=.10)
+pheno_rgb_indices(p,c("NGRDI","GRVI","NGRDI3"))
+```
+
+The formula, not only the acronym, should be reported in a manuscript.
+
+# 5. Normalized chromatic coordinates
+
+```{r chromatic}
+z <- pheno_rgb_indices(img,c("r","g","b"))
+summary(as.vector(z[, , "r"] + z[, , "g"] + z[, , "b"]))
+```
+
+Normalized chromatic coordinates reduce sensitivity to overall intensity, but they do not eliminate clipping, white balance, camera spectral-response differences, or illumination geometry.
+
+# 6. Core vegetation-oriented indices
+
+```{r core}
+pheno_rgb_summary(
+  img,
+  c("ExG","NGRDI","GLI","VARI","RGBVI","MGRVI","TGI"),
+  mask=leaf
+)
+```
+
+`ExG = 2g-r-b` emphasizes green chromaticity [@Woebbecke1995]. `NGRDI` expresses green-red dominance on a relative scale. `GLI` compares doubled green with both non-green channels. `VARI` was developed for visible vegetation-fraction work [@Gitelson2002]. `RGBVI` and `MGRVI` use squared-channel contrasts. TGI has a visible-band chlorophyll-oriented basis [@Hunt2013], but a camera-derived TGI is not automatically a calibrated chlorophyll concentration.
+
+# 7. Difference indices
+
+```{r differences}
+pix <- data.frame(R=c(40,80,120),G=c(120,95,70),B=c(30,60,100))
+pheno_rgb_indices(pix,c("GRD","RGD","GBD","RBD","BGD","BRD"),scale="byte")
+```
+
+Differences preserve a simple sign interpretation but depend on channel magnitude and therefore on exposure and illumination.
+
+# 8. Ratio indices and denominator safety
+
+```{r ratios}
+pheno_rgb_indices(pix,c("GRRI","GBRI","RBRI","RGRI","BGRI","BRRI"),scale="byte")
+pheno_rgb_indices(data.frame(R=0,G=.5,B=.1),c("GRRI","RGRI"))
+```
+
+Near-zero denominators are converted to `NA` rather than allowing infinite values to propagate silently.
+
+# 9. Scale-aware historical formulas
+
+```{r scale-aware}
+a <- pheno_rgb_indices(data.frame(R=.2,G=.6,B=.1),c("CIVE","TGI","MxEG"),scale="unit")
+b <- pheno_rgb_indices(data.frame(R=51,G=153,B=25.5),c("CIVE","TGI","MxEG"),scale="byte")
+rbind(unit=a,byte=b)
+```
+
+Some formulas include constants that imply a particular numeric scale. OmniPhenoR makes this handling explicit.
+
+# 10. Verify invariance where it should hold
+
+```{r invariant}
+a <- pheno_rgb_indices(data.frame(R=.2,G=.6,B=.1),c("ExG","NGRDI","GLI","VARI","RGBVI"))
+b <- pheno_rgb_indices(data.frame(R=51,G=153,B=25.5),c("ExG","NGRDI","GLI","VARI","RGBVI"),scale="byte")
+rbind(unit=a,byte=b)
+pheno_validate("rgb")
+```
+
+# 11. Foreground-background separation
+
+```{r fg-bg}
+inds <- c("ExG","NGRDI","GLI","VARI","RGBVI","MGRVI")
+stack <- pheno_rgb_indices(img,inds)
+sep <- do.call(rbind,lapply(seq_along(inds),function(k){
+  v <- stack[, , k]
+  data.frame(index=inds[k],leaf_mean=mean(v[leaf],na.rm=TRUE),background_mean=mean(v[!leaf],na.rm=TRUE),standardized_difference=(mean(v[leaf],na.rm=TRUE)-mean(v[!leaf],na.rm=TRUE))/stats::sd(as.vector(v),na.rm=TRUE))
+}))
+sep
+```
+
+This is an image-processing diagnostic, not a treatment test. It can help preselect segmentation candidates without using biological outcome significance as the optimization target.
+
+# 12. Exposure thought experiment
+
+```{r exposure}
+base <- data.frame(R=.20,G=.60,B=.10)
+bright <- transform(base,R=R*1.25,G=G*1.25,B=B*1.25)
+rbind(
+ base=pheno_rgb_indices(base,c("GRD","ExG","NGRDI","GLI","VARI")),
+ bright=pheno_rgb_indices(bright,c("GRD","ExG","NGRDI","GLI","VARI"),scale="unit")
+)
+```
+
+Normalized formulas are invariant to a common multiplicative factor in this idealized example. Real cameras may apply nonlinear tone curves, white balance, sharpening, clipping, and compression.
+
+# 13. Calibration before interpretation
+
+```{r calibration}
+cal <- pheno_calibrate_rgb(img,observed=c(.80,.76,.74),target=c(.90,.90,.90),clip=c(0,1))
+rbind(
+ original=pheno_rgb_summary(img,c("NGRDI","GLI","TGI"),mask=leaf),
+ calibrated=pheno_rgb_summary(cal,c("NGRDI","GLI","TGI"),mask=leaf)
+)
+```
+
+Channel-wise gain correction is intentionally simple. If the scientific claim depends on reflectance or cross-date comparability, use a stronger acquisition and calibration protocol.
+
+# 14. Avoid post-hoc index shopping
+
+With many correlated indices, selecting the one that maximizes a treatment difference in the same dataset can create optimistic inference. Prefer prespecification, independent calibration images, truth masks, repeatability studies, optical reasoning, or nested selection for predictive tasks.
+
+# 15. Reporting checklist
+
+Report the exact formula, input scale, calibration method, acquisition protocol, region of interest, summary statistic, invalid-pixel rule, package version, legacy-name ambiguity, and validation evidence.
+
+# 16. Minimal reproducible RGB workflow
+
+```{r minimal}
+img <- pheno_data("leaf_rgb")
+leaf <- pheno_segment(img,index="ExG",threshold="otsu",min_size=50)
+traits <- pheno_rgb_summary(img,c("ExG","NGRDI","GLI","VARI","TGI"),mask=leaf)
+traits
+pheno_validate("rgb")
+```
+
+# References

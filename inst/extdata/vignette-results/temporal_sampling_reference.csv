@@ -1,0 +1,3 @@
+series,every,metric,full,thinned,relative_error
+series,1,auc,15,15,0
+series,2,auc,15,16,0.06666666666666667

@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>OmniPhenoR Longitudinal Phenotyping: From Repeated Images to Dynamic Traits</title>
+  <style>
+html {
+color: #1a1a1a;
+background-color: #fdfdfd;
+}
+body {
+margin: 0 auto;
+max-width: 36em;
+padding-left: 50px;
+padding-right: 50px;
+padding-top: 50px;
+padding-bottom: 50px;
+hyphens: auto;
+overflow-wrap: break-word;
+text-rendering: optimizeLegibility;
+font-kerning: normal;
+}
+@media (max-width: 600px) {
+body {
+font-size: 0.9em;
+padding: 12px;
+}
+h1 {
+font-size: 1.8em;
+}
+}
+@media print {
+html {
+background-color: white;
+}
+body {
+background-color: transparent;
+color: black;
+font-size: 12pt;
+}
+p, h2, h3 {
+orphans: 3;
+widows: 3;
+}
+h2, h3, h4 {
+page-break-after: avoid;
+}
+}
+p {
+margin: 1em 0;
+}
+a {
+color: #1a1a1a;
+}
+a:visited {
+color: #1a1a1a;
+}
+img {
+max-width: 100%;
+}
+svg {
+height: auto;
+max-width: 100%;
+}
+h1, h2, h3, h4, h5, h6 {
+margin-top: 1.4em;
+}
+h5, h6 {
+font-size: 1em;
+font-style: italic;
+}
+h6 {
+font-weight: normal;
+}
+ol, ul {
+padding-left: 1.7em;
+margin-top: 1em;
+}
+li > ol, li > ul {
+margin-top: 0;
+}
+blockquote {
+margin: 1em 0 1em 1.7em;
+padding-left: 1em;
+border-left: 2px solid #e6e6e6;
+color: #606060;
+}
+code {
+font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+font-size: 85%;
+margin: 0;
+hyphens: manual;
+}
+pre {
+margin: 1em 0;
+overflow: auto;
+}
+pre code {
+padding: 0;
+overflow: visible;
+overflow-wrap: normal;
+}
+.sourceCode {
+background-color: transparent;
+overflow: visible;
+}
+hr {
+background-color: #1a1a1a;
+border: none;
+height: 1px;
+margin: 1em 0;
+}
+table {
+margin: 1em 0;
+border-collapse: collapse;
+width: 100%;
+overflow-x: auto;
+display: block;
+font-variant-numeric: lining-nums tabular-nums;
+}
+table caption {
+margin-bottom: 0.75em;
+}
+tbody {
+margin-top: 0.5em;
+border-top: 1px solid #1a1a1a;
+border-bottom: 1px solid #1a1a1a;
+}
+th {
+border-top: 1px solid #1a1a1a;
+padding: 0.25em 0.5em 0.25em 0.5em;
+}
+td {
+padding: 0.125em 0.5em 0.25em 0.5em;
+}
+header {
+margin-bottom: 4em;
+text-align: center;
+}
+#TOC li {
+list-style: none;
+}
+#TOC ul {
+padding-left: 1.3em;
+}
+#TOC > ul {
+padding-left: 0;
+}
+#TOC a:not(:hover) {
+text-decoration: none;
+}
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+
+div.csl-bib-body { }
+div.csl-entry {
+clear: both;
+margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+margin-left:2em;
+text-indent:-2em;
+}
+div.csl-left-margin {
+min-width:2em;
+float:left;
+}
+div.csl-right-inline {
+margin-left:2em;
+padding-left:1em;
+}
+div.csl-indent {
+margin-left: 2em;
+} </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">OmniPhenoR Longitudinal Phenotyping: From Repeated
+Images to Dynamic Traits</h1>
+</header>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#purpose" id="toc-purpose">Purpose</a></li>
+<li><a href="#the-canonical-pheno_series" id="toc-the-canonical-pheno_series">1. The canonical
+<code>pheno_series</code></a></li>
+<li><a href="#validate-before-modeling" id="toc-validate-before-modeling">2. Validate before modeling</a></li>
+<li><a href="#time-origin-is-part-of-the-phenotype-definition" id="toc-time-origin-is-part-of-the-phenotype-definition">3. Time origin
+is part of the phenotype definition</a></li>
+<li><a href="#align-irregular-or-incomplete-acquisitions" id="toc-align-irregular-or-incomplete-acquisitions">4. Align irregular
+or incomplete acquisitions</a></li>
+<li><a href="#raw-trajectories-should-remain-visible" id="toc-raw-trajectories-should-remain-visible">5. Raw trajectories
+should remain visible</a></li>
+<li><a href="#smoothing-is-a-transformation-not-ground-truth" id="toc-smoothing-is-a-transformation-not-ground-truth">6. Smoothing is
+a transformation, not ground truth</a></li>
+<li><a href="#from-series-to-dynamic-traits" id="toc-from-series-to-dynamic-traits">7. From series to dynamic
+traits</a></li>
+<li><a href="#avoid-pseudo-replication" id="toc-avoid-pseudo-replication">8. Avoid pseudo-replication</a></li>
+<li><a href="#missing-observations-require-semantic-interpretation" id="toc-missing-observations-require-semantic-interpretation">9. Missing
+observations require semantic interpretation</a></li>
+<li><a href="#minimal-integrated-workflow" id="toc-minimal-integrated-workflow">10. Minimal integrated
+workflow</a></li>
+<li><a href="#reporting-checklist" id="toc-reporting-checklist">Reporting checklist</a></li>
+<li><a href="#final-perspective" id="toc-final-perspective">Final
+perspective</a></li>
+<li><a href="#extended-interpretation-identity-before-analysis" id="toc-extended-interpretation-identity-before-analysis">Extended
+interpretation: identity before analysis</a></li>
+</ul>
+</nav>
+<p><code>{r setup, include=FALSE} knitr::opts_chunk$set(collapse=TRUE, comment=&quot;#&gt;&quot;, fig.width=7, fig.height=5)</code></p>
+<h2 id="purpose">Purpose</h2>
+<p>Version 0.4.0 extends OmniPhenoR from a pipeline that produces
+phenotypes from individual images into a framework that preserves
+<strong>biological identity through time</strong>. This distinction is
+fundamental. Repeated images of the same plant are not independent
+experimental units, and a longitudinal workflow must preserve study,
+plot, plant, organ, acquisition, time, trait, source, and quality
+information before statistical modeling. High-throughput phenotyping
+increasingly depends on converting repeated sensor observations into
+interpretable biological trajectories rather than isolated measurements
+<span class="citation" data-cites="Tardieu2017_Phenomics Araus2014_FieldHTP">(<a href="#ref-Tardieu2017_Phenomics" role="doc-biblioref">Tardieu et al.
+2017</a>; <a href="#ref-Araus2014_FieldHTP" role="doc-biblioref">Araus
+and Cairns 2014</a>)</span>.</p>
+<p><svg id="svg_78eb76f2f58752972c03" width="900" height="360" viewBox="0 0 900 360"><style>text{font-family:Arial,sans-serif;font-size:22px}.small{font-size:16px}.box{fill:#f7f7f7;stroke:#333;stroke-width:2}.arr{stroke:#555;stroke-width:2;marker-end:url(#a)}</style><defs><marker id="svg_78eb76f2f58752972c03_a" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#555" /></marker></defs><rect class="box" x="30" y="130" width="130" height="70" rx="10" /><text x="60" y="172">Image</text><rect class="box" x="210" y="130" width="150" height="70" rx="10" /><text x="236" y="172">Object</text><rect class="box" x="410" y="130" width="150" height="70" rx="10" /><text x="435" y="172">Plant</text><rect class="box" x="610" y="130" width="210" height="70" rx="10" /><text x="638" y="172">Trajectory</text><line class="arr" x1="160" y1="165" x2="205" y2="165"></line><line class="arr" x1="360" y1="165" x2="405" y2="165"></line><line class="arr" x1="560" y1="165" x2="605" y2="165"></line><text class="small" x="35" y="245">acquisition</text><text class="small" x="210" y="245">organ identity</text><text class="small" x="410" y="245">experimental unit</text><text class="small" x="610" y="245">calendar / thermal / event time</text><text x="215" y="70">OmniPhenoR 0.4.0 longitudinal identity chain</text></svg></p>
+<h2 id="the-canonical-pheno_series">1. The canonical
+<code>pheno_series</code></h2>
+<p>The 0.4.0 temporal grammar begins with a long-form table. One row is
+an observation of one trait on one biological unit at one time.</p>
+<p><code>{r create-series} d &lt;- pheno_data(&quot;growth_series&quot;) s &lt;- pheno_series(   d,   id = &quot;plant_id&quot;,   time = &quot;day&quot;,   trait = &quot;trait&quot;,   value = &quot;value&quot;,   group = c(&quot;treatment&quot;, &quot;block&quot;, &quot;environment&quot;) ) s</code></p>
+<p>The same object can retain calendar dates while using day after
+emergence as the analytical clock.</p>
+<p><code>{r calendar-series} s_date &lt;- pheno_series(   d,   id = &quot;plant_id&quot;,   time = &quot;date&quot;,   trait = &quot;trait&quot;,   value = &quot;value&quot;,   group = c(&quot;treatment&quot;, &quot;block&quot;) ) s_date</code></p>
+<p><strong>Interpretation.</strong> The <code>id</code> field identifies
+the repeated biological subject. Treatment and block are attributes of
+that subject, not substitutes for subject identity.</p>
+<h2 id="validate-before-modeling">2. Validate before modeling</h2>
+<p><code>{r validate-series} validation &lt;- pheno_series_validate(s) validation stopifnot(all(validation$pass))</code></p>
+<p>The validator checks duplicate subject-time-trait records, missing
+identity, numerical values, and within-series ordering. A duplicated
+acquisition should not be silently averaged unless the scientific
+protocol explicitly defines that operation.</p>
+<p><code>{r qc-series} qc &lt;- pheno_series_qc(s) table(qc$quality_flag)</code></p>
+<p>Quality flags are retained rather than deleting observations. This is
+especially important when a failed segmentation, missing acquisition,
+occlusion, or plant death have different biological meanings.</p>
+<h2 id="time-origin-is-part-of-the-phenotype-definition">3. Time origin
+is part of the phenotype definition</h2>
+<p>A trajectory can be indexed by planting date, emergence, treatment
+application, inoculation, flowering, or thermal time. These clocks are
+not interchangeable.</p>
+<p><code>{r origin} s2 &lt;- pheno_set_time_origin(   s,   origin = 14,   new_time = &quot;days_after_treatment&quot; ) head(s2[c(&quot;plant_id&quot;, &quot;day&quot;, &quot;days_after_treatment&quot;)])</code></p>
+<p>Do not overwrite the original time column. Keeping both absolute and
+relative time makes the transformation auditable.</p>
+<h2 id="align-irregular-or-incomplete-acquisitions">4. Align irregular
+or incomplete acquisitions</h2>
+<p>Plants may be photographed on slightly different schedules. Alignment
+should therefore be explicit.</p>
+<p><code>{r align-linear} small &lt;- s[s$plant_id %in% c(&quot;P01&quot;, &quot;P02&quot;) &amp; s$trait == &quot;leaf_area&quot;, ] aligned &lt;- pheno_time_align(   small,   grid = seq(0, 28, by = 2),   method = &quot;linear&quot; ) aligned</code></p>
+<p>A nearest-time alignment is more defensible when interpolation would
+create an artificial biological measurement.</p>
+<p><code>{r align-nearest} nearest &lt;- pheno_time_align(   small,   grid = c(0, 5, 12, 19, 26),   method = &quot;nearest&quot; ) nearest</code></p>
+<p>Use <code>method = &quot;exact&quot;</code> when observations should only be
+compared if they occurred at the same recorded time.</p>
+<h2 id="raw-trajectories-should-remain-visible">5. Raw trajectories
+should remain visible</h2>
+<p><code>{r plot-series} leaf &lt;- subset(d, trait == &quot;leaf_area&quot;) pheno_plot_series(   leaf,   time = &quot;day&quot;,   value = &quot;value&quot;,   subject = &quot;plant_id&quot;,   group = &quot;treatment&quot;,   show_individual = TRUE,   summary = TRUE )</code></p>
+<p>A group mean alone can hide heterogeneity, failed plants, delayed
+development, and treatment-specific variance. Individual trajectories
+should be inspected before choosing a model.</p>
+<h2 id="smoothing-is-a-transformation-not-ground-truth">6. Smoothing is
+a transformation, not ground truth</h2>
+<p><code>{r smoothing} p1 &lt;- subset(leaf, plant_id == &quot;P01&quot;) lo &lt;- pheno_smooth(p1, &quot;day&quot;, &quot;value&quot;, method = &quot;loess&quot;) sp &lt;- pheno_smooth(p1, &quot;day&quot;, &quot;value&quot;, method = &quot;spline&quot;) head(lo) head(sp)</code></p>
+<p>Smoothing can improve derivative estimation, but excessive smoothing
+can shift phenological transitions or attenuate stress responses. The
+method and parameters therefore belong in the provenance. The package
+also supports a transparent moving-average option for short exploratory
+series.</p>
+<h2 id="from-series-to-dynamic-traits">7. From series to dynamic
+traits</h2>
+<p><code>{r dynamic-table} traits &lt;- pheno_tidy(   d,   subject = &quot;plant_id&quot;,   time = &quot;day&quot;,   value = &quot;value&quot;,   trait = &quot;trait&quot; ) traits</code></p>
+<p>This converts repeated measurements into one row per experimental
+subject with dynamic summaries such as AUC, maximum value, and maximum
+observed slope. These summaries can then be exported to mixed models,
+multivariate analysis, breeding pipelines, or other statistical
+packages.</p>
+<h2 id="avoid-pseudo-replication">8. Avoid pseudo-replication</h2>
+<p>Suppose 12 plants are imaged on five dates for two traits. The table
+has 120 rows, but it still contains only 12 plant-level repeated
+subjects. A standard analysis that treats all 120 rows as independent
+observations inflates the apparent sample size.</p>
+<p>The repeated-measures layer introduced in 0.4.0 therefore always asks
+for a subject identifier. When the experimental unit is the plot rather
+than the plant, the subject should be the plot or an appropriate nested
+identity.</p>
+<h2 id="missing-observations-require-semantic-interpretation">9. Missing
+observations require semantic interpretation</h2>
+<p>A missing value may represent:</p>
+<ul>
+<li>no image acquired;</li>
+<li>image acquired but failed QC;</li>
+<li>plant hidden by occlusion;</li>
+<li>segmentation failure;</li>
+<li>organ absent because of phenological stage;</li>
+<li>dead plant;</li>
+<li>intentional skipped acquisition.</li>
+</ul>
+<p>Only the first four are measurement failures. The last two can be
+biological information. Store the cause whenever it is known.</p>
+<h2 id="minimal-integrated-workflow">10. Minimal integrated
+workflow</h2>
+<p>```{r integrated} d &lt;- pheno_data(“growth_series”) s &lt;-
+pheno_series(d, “plant_id”, “day”, “trait”, “value”, group =
+c(“treatment”, “block”, “environment”))
+stopifnot(all(pheno_series_validate(s)$pass))</p>
+<p>leaf &lt;- s[s$trait == “leaf_area”, ] growth &lt;- pheno_growth(
+leaf, time = “day”, value = “value”, model = “spline”, group =
+“plant_id” )</p>
+<p>dynamic &lt;- pheno_growth_traits(growth) dynamic ```</p>
+<h2 id="reporting-checklist">Reporting checklist</h2>
+<p>Report the biological subject, acquisition schedule, time origin,
+missingness meaning, alignment/interpolation method, smoothing method,
+units, image-derived trait definition, quality-control flags, and
+whether derived dynamic traits were estimated per subject before
+treatment-level inference.</p>
+<h2 id="final-perspective">Final perspective</h2>
+<p>The central principle of longitudinal phenotyping is simple:
+<strong>time adds observations, not independent biological
+replicates</strong>. OmniPhenoR 0.4.0 keeps identity, acquisition time,
+image-derived traits, temporal processing, and downstream inference
+connected in one auditable workflow.</p>
+<h2 id="extended-interpretation-identity-before-analysis">Extended
+interpretation: identity before analysis</h2>
+<p>A repeated-image dataset can be perfectly tidy and still be
+scientifically wrong if the identifier represents an image file rather
+than the biological subject. Before fitting any trajectory, trace at
+least one row back to its study, environment, plot, plant or organ and
+acquisition. Then verify that repeated images from the same unit share
+the same subject identifier.</p>
+<p>The same principle applies after object detection. If several leaves
+are summarized within a plant, decide whether the longitudinal unit is
+the leaf, the plant, or the plot. A leaf identifier that disappears
+because of occlusion should not silently be replaced by a newly detected
+leaf while pretending that one organ was followed continuously. When
+organ tracking is uncertain, aggregate to the plant level or mark
+tracking uncertainty explicitly.</p>
+<p>A useful release check is to deliberately introduce one duplicate
+subject-time-trait row and one missing subject identifier into a copy of
+the teaching data. <code>pheno_series_validate()</code> should expose
+both conditions. Such adversarial examples are more informative than
+checking only well-formed data.</p>
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list">
+<div id="ref-Araus2014_FieldHTP" class="csl-entry" role="listitem">
+Araus, Jose Luis, and Jill E. Cairns. 2014. <span>“Field High-Throughput
+Phenotyping: The New Crop Breeding Frontier.”</span> <em>Trends in Plant
+Science</em> 19 (1): 52–61. <a href="https://doi.org/10.1016/j.tplants.2013.09.008">https://doi.org/10.1016/j.tplants.2013.09.008</a>.
+</div>
+<div id="ref-Tardieu2017_Phenomics" class="csl-entry" role="listitem">
+Tardieu, Francois, Llorenc Cabrera-Bosquet, Tony Pridmore, and Malcolm
+Bennett. 2017. <span>“Plant Phenomics, from Sensors to
+Knowledge.”</span> <em>Current Biology</em> 27 (15): R770–83. <a href="https://doi.org/10.1016/j.cub.2017.05.055">https://doi.org/10.1016/j.cub.2017.05.055</a>.
+</div>
+</div>
+</body>
+</html>

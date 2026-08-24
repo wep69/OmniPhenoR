@@ -1,0 +1,161 @@
+---
+title: "OmniPhenoR Environmental Covariates: Weather Windows and Lagged Phenotype Response"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
+bibliography: references.bib
+link-citations: true
+vignette: >
+  %\VignetteIndexEntry{OmniPhenoR Environmental Covariates: Weather Windows and Lagged Phenotype Response}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse=TRUE, comment="#>", fig.width=7, fig.height=5)
+library(OmniPhenoR)
+```
+
+
+## Purpose
+
+Longitudinal phenotypes are expressions of genotype, treatment, developmental stage, and environment. Plant phenomics therefore benefits from aligning sensor-derived traits with weather and soil measurements [@Tardieu2017_Phenomics]. Version 0.4.0 introduces transparent weather joins, environmental windows, thermal time, and within-subject lagged correlation.
+
+![](assets/environment-windows.png)
+
+## 1. Weather data
+
+```{r weather}
+w <- pheno_data("weather_series")
+head(w)
+```
+
+## 2. Exact weather join
+
+```{r exact}
+p <- subset(pheno_data("growth_series"), trait == "leaf_area")
+j <- pheno_weather_join(
+  p,
+  w,
+  pheno_time = "day",
+  weather_time = "day",
+  by = "environment",
+  method = "exact"
+)
+head(j)
+```
+
+Exact matching is preferred when daily phenotypes and daily weather are indexed to the same experimental day.
+
+## 3. Nearest-time weather join
+
+```{r nearest}
+j2 <- pheno_weather_join(
+  p,
+  w,
+  "day",
+  "day",
+  by = "environment",
+  method = "nearest",
+  tolerance = 1
+)
+```
+
+A tolerance prevents an observation from being matched to a distant environmental record merely because it is numerically the nearest one.
+
+## 4. Seven-day environmental exposure
+
+```{r window}
+w7 <- pheno_environment_window(
+  w,
+  time = "day",
+  variables = c("tmean", "rain", "vpd", "soil_moisture"),
+  window = 7,
+  by = "environment",
+  functions = c("mean", "sum", "max", "min")
+)
+head(w7)
+```
+
+Different aggregations have different meanings. Sum is natural for rainfall, while mean or maximum may be more interpretable for VPD depending on the question.
+
+## 5. Thermal exposure
+
+```{r thermal}
+tt <- pheno_thermal_time(
+  w,
+  "tmin",
+  "tmax",
+  base = 10,
+  by = "environment"
+)
+head(tt)
+```
+
+Thermal time and recent-environment windows are complementary. The former is cumulative developmental exposure; the latter describes recent conditions.
+
+## 6. Same-time trait correlation
+
+```{r correlation}
+d <- pheno_data("growth_series")
+pheno_time_cor(
+  d,
+  id = "plant_id",
+  time = "day",
+  trait = "trait",
+  value = "value",
+  trait_x = "leaf_area",
+  trait_y = "green_fraction",
+  within = TRUE
+)
+```
+
+Within-subject centering reduces confounding by persistent differences among plants when the question concerns covariation through time.
+
+## 7. Lagged response
+
+```{r lagged}
+pheno_time_cor(
+  d,
+  "plant_id",
+  "day",
+  "trait",
+  "value",
+  "leaf_area",
+  "green_fraction",
+  lag = 7,
+  within = TRUE
+)
+```
+
+Lagged correlation is descriptive. It does not establish causality and can be sensitive to autocorrelation, trend, and the time grid.
+
+## 8. Exposure windows should be pre-specified
+
+Trying 3-, 5-, 7-, 10-, 14-, and 21-day windows and reporting only the strongest association creates a selection problem. Define plausible windows from crop physiology or treat window length as a sensitivity analysis.
+
+## 9. Scale and unit discipline
+
+Weather integrations should retain units. A seven-day cumulative rainfall is in millimeters, mean VPD is in pressure units, and thermal time is degree-days. Unit metadata should remain visible when features are exported to modeling.
+
+## 10. Multi-environment trials
+
+Environment identifiers must be part of the join key. Day 14 in one site is not interchangeable with day 14 in another site unless the weather table and biological origin have been aligned deliberately.
+
+## Reporting checklist
+
+Report environmental sensor/station source, distance to plots when relevant, temporal aggregation, units, missing-data handling, time zone, exact/nearest join tolerance, window definitions, thermal-time formula, lag convention, within-subject centering, and whether windows were pre-specified or selected empirically.
+
+## Final perspective
+
+Environmental covariates become useful phenomic predictors only when the temporal join is explicit. OmniPhenoR records the alignment logic so that genotype/treatment trajectories can be interpreted in their actual environmental context.
+
+
+## Extended worked interpretation
+
+Environmental covariates operate at different temporal and spatial scales. A nearby weather station may represent air temperature reasonably but rainfall can vary substantially over short distances. Soil moisture measured in one sensor location may not represent every plot. The environmental linkage should therefore include the source and spatial support of each variable.
+
+Window summaries are often correlated with one another. Mean temperature over 3, 5 and 7 days are not three independent predictors. When several windows are explored, treat the exercise as model development with appropriate validation rather than as multiple independent tests of environmental effects.
+
+For prediction, compute environmental windows using only information that would have been available at prediction time. This avoids future-data leakage and makes the validation scenario realistic.

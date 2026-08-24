@@ -1,0 +1,20 @@
+test_that("MIAPPE mapping identifies missing required fields", {
+  e <- pheno_experiment("demo","Demo")
+  q <- pheno_miappe_validate(e)
+  expect_equal(q$summary$version,"1.2")
+  expect_gt(q$summary$required_missing,0)
+  expect_true(nrow(pheno_metadata_missing(e))>0)
+})
+
+test_that("MIAPPE aligned export/import is offline", {
+  e <- pheno_experiment("demo","Demo")
+  e <- pheno_register(e,"location",pheno_location("l","Field"))
+  e <- pheno_register(e,"germplasm",pheno_germplasm("g","Line","Glycine max"))
+  e <- pheno_register(e,"variable",pheno_variable("v","canopy cover","RGB segmentation","proportion","1"))
+  x <- pheno_miappe_export(e,format="list")
+  expect_equal(x$version,"1.2")
+  z <- pheno_miappe_import(x)
+  expect_s3_class(z,"pheno_experiment")
+  p <- tempfile(fileext=".tsv"); pheno_miappe_export(e,p,"tsv")
+  expect_true(file.exists(p))
+})

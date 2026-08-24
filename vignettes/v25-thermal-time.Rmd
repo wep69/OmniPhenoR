@@ -1,0 +1,158 @@
+---
+title: "OmniPhenoR Thermal Time: Aligning Plant Development Beyond Calendar Days"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
+bibliography: references.bib
+link-citations: true
+vignette: >
+  %\VignetteIndexEntry{OmniPhenoR Thermal Time: Aligning Plant Development Beyond Calendar Days}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse=TRUE, comment="#>", fig.width=7, fig.height=5)
+library(OmniPhenoR)
+```
+
+
+## Purpose
+
+Calendar days are often an imperfect developmental clock because plant development responds strongly to temperature. Growing degree-days (GDD) provide a simple thermal-time representation, but the exact calculation convention matters. McMaster and Wilhelm demonstrated that two common interpretations of the same nominal equation can yield materially different accumulations and therefore should be reported explicitly [@McMaster1997_GDD].
+
+![](assets/thermal-time.png)
+
+## 1. Teaching weather data
+
+```{r weather}
+w <- pheno_data("weather_series")
+head(w)
+```
+
+The synthetic data contain two environments, daily minimum and maximum temperature, mean temperature, rainfall, VPD, and soil moisture.
+
+## 2. Mean-clamp GDD
+
+```{r mean-clamp}
+tt1 <- pheno_thermal_time(
+  w,
+  tmin = "tmin",
+  tmax = "tmax",
+  base = 10,
+  method = "mean_clamp",
+  by = "environment"
+)
+head(tt1)
+```
+
+This computes daily mean temperature, subtracts the base, and clamps negative GDD to zero.
+
+## 3. Clamp Tmin and Tmax before averaging
+
+```{r minmax-clamp}
+tt2 <- pheno_thermal_time(
+  w,
+  "tmin",
+  "tmax",
+  base = 10,
+  method = "minmax_clamp",
+  by = "environment"
+)
+```
+
+This alternative first clamps the minimum and maximum temperatures to the base before averaging. It is not mathematically identical to the previous convention.
+
+## 4. Upper threshold
+
+```{r upper}
+tt3 <- pheno_thermal_time(
+  w,
+  "tmin",
+  "tmax",
+  base = 10,
+  upper = 30,
+  method = "minmax_clamp",
+  by = "environment"
+)
+```
+
+An upper threshold can be appropriate for some crop-development applications, but it must be scientifically justified for the crop, stage, and process being modeled.
+
+## 5. Join thermal time to phenotypes
+
+```{r join}
+leaf <- subset(pheno_data("growth_series"), trait == "leaf_area")
+leaf_tt <- pheno_weather_join(
+  leaf,
+  tt1,
+  pheno_time = "day",
+  weather_time = "day",
+  by = "environment"
+)
+head(leaf_tt[c("plant_id", "day", "thermal_time", "value")])
+```
+
+The phenotype can now be modeled against `thermal_time` rather than `day`.
+
+## 6. Calendar versus thermal growth curves
+
+```{r thermal-growth}
+g_calendar <- pheno_growth(
+  subset(leaf, plant_id == "P01"), "day", "value", "spline"
+)
+
+g_thermal <- pheno_growth(
+  subset(leaf_tt, plant_id == "P01"), "thermal_time", "value", "spline"
+)
+```
+
+These fits answer related but different questions. Calendar time describes elapsed experimental time; thermal time describes accumulated temperature exposure under the selected convention.
+
+## 7. Multiple time origins
+
+```{r multiple-clocks}
+s <- pheno_series(leaf, "plant_id", "day", "trait", "value")
+s <- pheno_set_time_origin(s, 7, "days_after_treatment")
+head(s[c("day", "days_after_treatment")])
+```
+
+A complete experimental table can contain calendar date, days after planting, days after treatment, and thermal time simultaneously.
+
+## 8. Missing temperatures
+
+Do not silently interpolate long periods of missing weather data. The required action depends on whether the gap is one hour, one day, or a long station outage. Record the weather source, aggregation rule, gap-filling method, and whether the same station/sensor was used for all environments.
+
+## 9. Environmental windows versus thermal time
+
+Thermal time accumulates temperature exposure. Environmental windows summarize recent conditions such as rainfall, VPD, or soil moisture. They answer different questions and should not be substituted for one another.
+
+```{r environment-window}
+win <- pheno_environment_window(
+  w,
+  time = "day",
+  variables = c("rain", "vpd", "soil_moisture"),
+  window = 7,
+  by = "environment",
+  functions = c("mean", "sum", "max")
+)
+head(win)
+```
+
+## Reporting checklist
+
+Report base temperature, upper threshold, exact GDD convention, source and temporal resolution of temperature, missing-data handling, accumulation start date/stage, environmental grouping, and whether thermal time was used for alignment, modeling, or merely descriptive visualization.
+
+## Final perspective
+
+Thermal time is powerful precisely because it is a **defined transformation of weather**, not an intrinsic universal clock. OmniPhenoR records the calculation rule so that developmental timing remains reproducible.
+
+
+## Extended worked interpretation
+
+Thermal time can improve comparability when development is temperature driven, but it does not remove all environmental effects. Water deficit, radiation, photoperiod and genotype may change growth even when accumulated degree days are equal. Therefore, a trajectory expressed in GDD should not automatically be described as developmentally normalized.
+
+For multi-environment experiments, calculate cumulative thermal time within each environment or weather station. Pooling temperatures before accumulation would create a clock that belongs to no actual plant. If a treatment itself changes canopy temperature, distinguish air-temperature GDD from organ-temperature measurements rather than mixing the two concepts.
+
+When joining thermal time to phenotype observations, inspect the mapping around missing weather dates. A plausible-looking cumulative curve can hide a long gap if missing daily GDD was replaced by zero. For release examples, small deterministic weather series are preferable because expected cumulative values can be checked exactly.

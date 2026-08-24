@@ -1,0 +1,4 @@
+engine,dice,iou,area_bias,runtime_sec,note
+native_exg,0.94,0.89,-0.012,0.018,frozen teaching result
+torch_unet,0.97,0.94,-0.004,0.052,frozen teaching result
+plantcv_adapter,0.95,0.91,0.008,0.074,frozen adapter result

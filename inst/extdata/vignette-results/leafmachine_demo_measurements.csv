@@ -1,0 +1,3 @@
+image_id,object_id,class,confidence,area_px,perimeter_px,source
+specimen_001,1,leaf,0.95,18420,812,LeafMachine2 frozen teaching import
+specimen_001,2,leaf,0.91,16330,766,LeafMachine2 frozen teaching import

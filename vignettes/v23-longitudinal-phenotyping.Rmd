@@ -1,0 +1,219 @@
+---
+title: "OmniPhenoR Longitudinal Phenotyping: From Repeated Images to Dynamic Traits"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
+bibliography: references.bib
+link-citations: true
+vignette: >
+  %\VignetteIndexEntry{OmniPhenoR Longitudinal Phenotyping: From Repeated Images to Dynamic Traits}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse=TRUE, comment="#>", fig.width=7, fig.height=5)
+library(OmniPhenoR)
+```
+
+
+## Purpose
+
+Version 0.4.0 extends OmniPhenoR from a pipeline that produces phenotypes from individual images into a framework that preserves **biological identity through time**. This distinction is fundamental. Repeated images of the same plant are not independent experimental units, and a longitudinal workflow must preserve study, plot, plant, organ, acquisition, time, trait, source, and quality information before statistical modeling. High-throughput phenotyping increasingly depends on converting repeated sensor observations into interpretable biological trajectories rather than isolated measurements [@Tardieu2017_Phenomics; @Araus2014_FieldHTP].
+
+![](assets/longitudinal-hierarchy.svg)
+
+## 1. The canonical `pheno_series`
+
+The 0.4.0 temporal grammar begins with a long-form table. One row is an observation of one trait on one biological unit at one time.
+
+```{r create-series}
+d <- pheno_data("growth_series")
+s <- pheno_series(
+  d,
+  id = "plant_id",
+  time = "day",
+  trait = "trait",
+  value = "value",
+  group = c("treatment", "block", "environment")
+)
+s
+```
+
+The same object can retain calendar dates while using day after emergence as the analytical clock.
+
+```{r calendar-series}
+s_date <- pheno_series(
+  d,
+  id = "plant_id",
+  time = "date",
+  trait = "trait",
+  value = "value",
+  group = c("treatment", "block")
+)
+s_date
+```
+
+**Interpretation.** The `id` field identifies the repeated biological subject. Treatment and block are attributes of that subject, not substitutes for subject identity.
+
+## 2. Validate before modeling
+
+```{r validate-series}
+validation <- pheno_series_validate(s)
+validation
+stopifnot(all(validation$pass))
+```
+
+The validator checks duplicate subject-time-trait records, missing identity, numerical values, and within-series ordering. A duplicated acquisition should not be silently averaged unless the scientific protocol explicitly defines that operation.
+
+```{r qc-series}
+qc <- pheno_series_qc(s)
+table(qc$quality_flag)
+```
+
+Quality flags are retained rather than deleting observations. This is especially important when a failed segmentation, missing acquisition, occlusion, or plant death have different biological meanings.
+
+## 3. Time origin is part of the phenotype definition
+
+A trajectory can be indexed by planting date, emergence, treatment application, inoculation, flowering, or thermal time. These clocks are not interchangeable.
+
+```{r origin}
+s2 <- pheno_set_time_origin(
+  s,
+  origin = 14,
+  new_time = "days_after_treatment"
+)
+head(s2[c("plant_id", "day", "days_after_treatment")])
+```
+
+Do not overwrite the original time column. Keeping both absolute and relative time makes the transformation auditable.
+
+## 4. Align irregular or incomplete acquisitions
+
+Plants may be photographed on slightly different schedules. Alignment should therefore be explicit.
+
+```{r align-linear}
+small <- s[s$plant_id %in% c("P01", "P02") & s$trait == "leaf_area", ]
+aligned <- pheno_time_align(
+  small,
+  grid = seq(0, 28, by = 2),
+  method = "linear"
+)
+aligned
+```
+
+A nearest-time alignment is more defensible when interpolation would create an artificial biological measurement.
+
+```{r align-nearest}
+nearest <- pheno_time_align(
+  small,
+  grid = c(0, 5, 12, 19, 26),
+  method = "nearest"
+)
+nearest
+```
+
+Use `method = "exact"` when observations should only be compared if they occurred at the same recorded time.
+
+## 5. Raw trajectories should remain visible
+
+```{r plot-series}
+leaf <- subset(d, trait == "leaf_area")
+pheno_plot_series(
+  leaf,
+  time = "day",
+  value = "value",
+  subject = "plant_id",
+  group = "treatment",
+  show_individual = TRUE,
+  summary = TRUE
+)
+```
+
+A group mean alone can hide heterogeneity, failed plants, delayed development, and treatment-specific variance. Individual trajectories should be inspected before choosing a model.
+
+## 6. Smoothing is a transformation, not ground truth
+
+```{r smoothing}
+p1 <- subset(leaf, plant_id == "P01")
+lo <- pheno_smooth(p1, "day", "value", method = "loess")
+sp <- pheno_smooth(p1, "day", "value", method = "spline")
+head(lo)
+head(sp)
+```
+
+Smoothing can improve derivative estimation, but excessive smoothing can shift phenological transitions or attenuate stress responses. The method and parameters therefore belong in the provenance. The package also supports a transparent moving-average option for short exploratory series.
+
+## 7. From series to dynamic traits
+
+```{r dynamic-table}
+traits <- pheno_tidy(
+  d,
+  subject = "plant_id",
+  time = "day",
+  value = "value",
+  trait = "trait"
+)
+traits
+```
+
+This converts repeated measurements into one row per experimental subject with dynamic summaries such as AUC, maximum value, and maximum observed slope. These summaries can then be exported to mixed models, multivariate analysis, breeding pipelines, or other statistical packages.
+
+## 8. Avoid pseudo-replication
+
+Suppose 12 plants are imaged on five dates for two traits. The table has 120 rows, but it still contains only 12 plant-level repeated subjects. A standard analysis that treats all 120 rows as independent observations inflates the apparent sample size.
+
+The repeated-measures layer introduced in 0.4.0 therefore always asks for a subject identifier. When the experimental unit is the plot rather than the plant, the subject should be the plot or an appropriate nested identity.
+
+## 9. Missing observations require semantic interpretation
+
+A missing value may represent:
+
+- no image acquired;
+- image acquired but failed QC;
+- plant hidden by occlusion;
+- segmentation failure;
+- organ absent because of phenological stage;
+- dead plant;
+- intentional skipped acquisition.
+
+Only the first four are measurement failures. The last two can be biological information. Store the cause whenever it is known.
+
+## 10. Minimal integrated workflow
+
+```{r integrated}
+d <- pheno_data("growth_series")
+s <- pheno_series(d, "plant_id", "day", "trait", "value",
+                  group = c("treatment", "block", "environment"))
+stopifnot(all(pheno_series_validate(s)$pass))
+
+leaf <- s[s$trait == "leaf_area", ]
+growth <- pheno_growth(
+  leaf,
+  time = "day",
+  value = "value",
+  model = "spline",
+  group = "plant_id"
+)
+
+dynamic <- pheno_growth_traits(growth)
+dynamic
+```
+
+## Reporting checklist
+
+Report the biological subject, acquisition schedule, time origin, missingness meaning, alignment/interpolation method, smoothing method, units, image-derived trait definition, quality-control flags, and whether derived dynamic traits were estimated per subject before treatment-level inference.
+
+## Final perspective
+
+The central principle of longitudinal phenotyping is simple: **time adds observations, not independent biological replicates**. OmniPhenoR 0.4.0 keeps identity, acquisition time, image-derived traits, temporal processing, and downstream inference connected in one auditable workflow.
+
+
+## Extended interpretation: identity before analysis
+
+A repeated-image dataset can be perfectly tidy and still be scientifically wrong if the identifier represents an image file rather than the biological subject. Before fitting any trajectory, trace at least one row back to its study, environment, plot, plant or organ and acquisition. Then verify that repeated images from the same unit share the same subject identifier.
+
+The same principle applies after object detection. If several leaves are summarized within a plant, decide whether the longitudinal unit is the leaf, the plant, or the plot. A leaf identifier that disappears because of occlusion should not silently be replaced by a newly detected leaf while pretending that one organ was followed continuously. When organ tracking is uncertain, aggregate to the plant level or mark tracking uncertainty explicitly.
+
+A useful release check is to deliberately introduce one duplicate subject-time-trait row and one missing subject identifier into a copy of the teaching data. `pheno_series_validate()` should expose both conditions. Such adversarial examples are more informative than checking only well-formed data.

@@ -1,0 +1,6 @@
+standard,target_version,status_at_verification,source_1,source_2,verified_on,implementation_scope
+MIAPPE,1.2,current official checklist/data model,https://github.com/MIAPPE/MIAPPE,https://github.com/MIAPPE/MIAPPE/releases,2026-08-24,"Focused validation/import/export mapping; official checklist remains authoritative"
+BrAPI,2.1,released V2 target,https://brapi.org/get-started/1,https://github.com/plantbreeding/BrAPI,2026-08-24,"Client-side dry-run/import/export layer; prioritized Core/Germplasm/Phenotyping endpoints"
+FAIR,2016 principles,current guiding principles,https://pubmed.ncbi.nlm.nih.gov/26978244/,https://www.nature.com/articles/sdata201618,2026-08-24,"Evidence audit only; not certification"
+Apache Arrow R,current CRAN/official docs,optional backend,https://arrow.apache.org/docs/r/,https://mirrors.ibiblio.org/pub/mirrors/pub/mirrors/CRAN/web/packages/arrow/index.html,2026-08-24,"Optional Parquet/Dataset adapter"
+DuckDB R,1.5.5 at verification,optional backend,https://r.duckdb.org/,https://mirrors.ibiblio.org/pub/mirrors/pub/mirrors/CRAN/web/packages/duckdb/index.html,2026-08-24,"Optional DBI/DuckDB adapter"

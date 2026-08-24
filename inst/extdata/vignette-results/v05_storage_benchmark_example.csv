@@ -1,0 +1,5 @@
+backend,relative_read_time,relative_size
+CSV,1.0,1.0
+RDS,0.65,0.72
+Parquet,0.32,0.38
+DuckDB,0.28,0.44

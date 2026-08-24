@@ -1,0 +1,185 @@
+---
+title: "OmniPhenoR Environments, Precompiled Vignettes, and Reproducible Release Workflows"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
+bibliography: references.bib
+link-citations: true
+vignette: >
+  %\VignetteIndexEntry{OmniPhenoR Environments, Precompiled Vignettes, and Reproducible Release Workflows}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse=TRUE, comment="#>", fig.width=7, fig.height=5)
+```
+
+
+## Purpose
+
+OmniPhenoR's documentation is designed to remain long, illustrated, and immediately available after installation without forcing GitHub users to rebuild every vignette. Expensive analyses are computed deliberately, compact outputs are frozen with provenance, and HTML is precompiled for release.
+
+![](assets/precompiled-vignettes.svg)
+
+## 1. User installation versus maintainer validation
+
+These are intentionally different workflows.
+
+### User
+
+```r
+remotes::install_github(
+  "wep69/OmniPhenoR",
+  build_vignettes = FALSE
+)
+
+vignette(package = "OmniPhenoR")
+```
+
+### Maintainer
+
+```text
+regenerate changed heavy outputs
+→ render every affected Rmd
+→ inspect HTML
+→ tests
+→ R CMD build
+→ R CMD check
+→ R CMD check --as-cran
+→ install exact tarball
+→ verify vignette(package = ...)
+→ SHA-256
+```
+
+The user does not repeat work that belongs to release preparation.
+
+## 2. Installed vignette registry
+
+```{r registry}
+pheno_vignettes()
+pheno_vignettes("Python|YOLO")
+```
+
+The registry is stored in `inst/metadata/vignette_artifacts.csv` and records source/output hashes plus backend notes.
+
+## 3. Frozen compact results
+
+```{r frozen}
+pheno_example_result("mock_yolo_leaf_detection")
+pheno_example_result("cross_engine_demo")
+```
+
+These are intentionally small. Large raw datasets and third-party model weights do not belong inside the R package.
+
+## 4. Heavy computations remain reproducible
+
+The source repository includes `data-raw/vignette-results/` scripts. These scripts are excluded from the ordinary CRAN build but remain in the development repository. A developer can deliberately regenerate frozen examples when a backend or scientific method changes.
+
+Every expensive result should record:
+
+```text
+artifact id
+source script
+package version
+R version
+Python version
+backend version
+model id + SHA-256
+input hash
+seed
+important arguments
+output hash
+```
+
+## 5. Why not rely on knitr cache?
+
+Knitr cache is useful during development but is a poor release provenance mechanism. It can be invalidated by package changes, depend on local paths, become large, and obscure which scientific result was actually frozen. Explicit result artifacts and hashes are easier to audit.
+
+## 6. Offline documentation
+
+The installed HTML must not require an internet connection merely to display key figures. Documentation assets are either embedded or shipped locally. Optional backend documentation remains readable even if Python, PlantCV, YOLO, LeafMachine2, or CUDA are absent.
+
+## 7. Environment reports
+
+```{r env}
+env <- pheno_environment_report()
+env$R
+env$OmniPhenoR
+```
+
+A real backend run can produce a Markdown environment report with Python initialization enabled deliberately:
+
+```{r env-live, eval=FALSE}
+pheno_environment_report(
+  "environment.md",
+  initialize_python = TRUE
+)
+```
+
+## 8. Model files remain external
+
+```{r models}
+pheno_pretrained_models()
+pheno_model_cache(create=FALSE)
+```
+
+The registry intentionally reports that third-party weights are not bundled. A download helper exists only for explicit user-driven workflows and supports SHA-256 verification.
+
+```{r download, eval=FALSE}
+pheno_model_download(
+  url = model_url,
+  destfile = file.path(pheno_model_cache(create=TRUE), "model.bin"),
+  sha256 = expected_hash,
+  license = license_notice,
+  accept_license = TRUE
+)
+```
+
+No package vignette calls this function during ordinary rendering.
+
+## 9. Release integrity
+
+A precompiled HTML file is not authoritative by itself. The source Rmd remains the scientific source document. Before a release is frozen, the maintainer must demonstrate that the Rmd rebuilds correctly and that the installed HTML corresponds to the release source.
+
+If an included package source changes after hashing, the previous tarball hash is invalid.
+
+## 10. Historical versions
+
+The same distribution architecture is retrofitted to the 0.1.0 and 0.2.0 source snapshots:
+
+- source Rmd remains under `vignettes/`;
+- precompiled HTML is available under `inst/doc/`;
+- a vignette artifact ledger records hashes;
+- GitHub installation can use `build_vignettes = FALSE`;
+- local release validation can still rebuild everything deliberately.
+
+This retrofit does not imply that the original frozen tarball hash is unchanged. A documentation retrofit is a new source snapshot and must be validated separately if distributed as a release.
+
+## 11. Validation checklist
+
+Before release:
+
+- all Rmd sources exist;
+- all expected HTML outputs exist;
+- source and output hashes are recorded;
+- no heavy analysis runs during normal vignette build;
+- no network download occurs during examples/checks;
+- vignettes open from the installed exact tarball;
+- Python-free core checks pass;
+- optional backend checks are documented separately;
+- the final tarball receives a SHA-256 only after all checks.
+
+## 12. Common mistakes
+
+- Committing stale HTML after changing the Rmd.
+- Using precompiled HTML as an excuse not to test vignette rebuilding.
+- Including gigabytes of model weights in `inst/extdata`.
+- Making a vignette initialize Python simply to report that Python is optional.
+- Allowing a GitHub install to re-run hours of model training.
+- Publishing a new hash without rechecking the exact source tarball.
+
+## Final perspective
+
+Precompiled vignettes allow scientific documentation to grow in depth without making package installation slower or more fragile. The essential discipline is to separate **release preparation** from **ordinary use** while preserving every script, parameter, hash, and provenance record needed for deliberate reproduction.

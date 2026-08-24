@@ -1,0 +1,13 @@
+day,genotype,severity
+0,Resistant,0
+4,Resistant,1
+8,Resistant,3
+12,Resistant,7
+16,Resistant,12
+20,Resistant,18
+0,Susceptible,0
+4,Susceptible,3
+8,Susceptible,12
+12,Susceptible,28
+16,Susceptible,50
+20,Susceptible,70

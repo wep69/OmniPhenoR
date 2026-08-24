@@ -1,0 +1,11 @@
+file,role,format,width,height,channels_or_bands,lossless,sha256
+canopy_rgb.png,12-object synthetic canopy scene for detection/counting fixtures,PNG,256,192,3,TRUE,2e1012070cc285cbb5f5247199884c54826278c22e65d8c72cd731dbbf33ac56
+leaf_gray.png,lossless grayscale derivative of leaf_rgb.png,PNG,192,160,1,TRUE,b35c3b7d053477531fd19d6a6b3d0f34392dd1d43d515abac64ec1d647b26369
+leaf_mask.png,"binary leaf ground truth; 0 background, 255 leaf",PNG,192,160,1,TRUE,a924a5d0d61ca3833bb3225107182ce8dc2912739b991cf33064c917b121fb58
+leaf_rgb.png,"synthetic RGB leaf for file-I/O, indices, segmentation and morphology",PNG,192,160,3,TRUE,a3910d8cec1decee1a9151f20f64b694dbfed73f045686a815c505a060a82f04
+leaf_with_scale.png,leaf plus exact 100-pixel scale bar representing 10 mm,PNG,256,192,3,TRUE,4899836fdb5f55a291b6595c88faa1a47bcc2f95bfcbfacf53cd5e12193c7ed6
+lesion_mask.png,binary lesion ground truth constrained to leaf,PNG,192,160,1,TRUE,62ca210698bdc90f2d9f89440029839ad0c51f795d1449ab5faf2765e4d2bbbf
+multi_leaf_instances.tif,16-bit visible-instance label image; labels 0-5,TIFF,256,192,1,TRUE,c8c19091b55d4a0cc4ab03e1b9a60c56b963bc0c6c7d170456b6b462a353dac2
+multi_leaf_rgb.png,five visible overlapping leaves for instance workflows,PNG,256,192,3,TRUE,b128f4862ae7fe6928bab5b86c7855fce9b8815ad8c573c8e5c46aaab658409b
+rgb_reference_chart.png,six exact RGB reference patches,PNG,240,160,3,TRUE,2b3dcda85f54853982ee61b5dff15e4b602849db61e56738bea0becb58b895bf
+tiny_leaf.tif,small RGB TIFF for terra/spatial-raster I/O tests,TIFF,96,96,3,TRUE,5257b5a84ed51af0ba40da168dd4eeb41d99a4b66521044c2266dc0c24550b93

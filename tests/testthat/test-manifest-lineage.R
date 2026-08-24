@@ -1,0 +1,20 @@
+test_that("file registry uses SHA-256 and verification", {
+  root <- tempfile("exp_"); dir.create(root)
+  f <- file.path(root,"traits.csv"); writeLines("x,y\n1,2", f)
+  e <- pheno_experiment("d", root=root)
+  e <- pheno_file_register(e, f, type="phenotype_table")
+  expect_equal(nrow(e$files), 1)
+  expect_equal(nchar(e$files$sha256), 64)
+  expect_true(pheno_file_verify(e)$checksum_ok)
+  writeLines("changed",f)
+  expect_false(pheno_file_verify(e)$checksum_ok)
+})
+
+test_that("lineage records transformations", {
+  e <- pheno_experiment("d")
+  e <- pheno_lineage_add(e,"raw","mask","segmentation")
+  e <- pheno_lineage_add(e,"mask","traits","morphology")
+  expect_equal(nrow(pheno_lineage(e)), 2)
+  expect_equal(nrow(pheno_lineage(e,"mask")), 2)
+  expect_equal(pheno_lineage(e)$output_id[2], "traits")
+})

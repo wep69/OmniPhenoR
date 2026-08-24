@@ -1,0 +1,5 @@
+backend_id,license,component,redistribution,source_1,source_2,notes
+plantcv,MPL-2.0,Python package,not bundled,https://github.com/danforthcenter/plantcv,https://pypi.org/project/plantcv/,PlantCV code is optional and not redistributed by OmniPhenoR.
+ultralytics_yolo,AGPL-3.0 or Enterprise,Python package/models,not bundled,https://github.com/ultralytics/ultralytics/blob/main/LICENSE,https://www.ultralytics.com/license,OmniPhenoR does not bundle Ultralytics code or weights. Users must assess AGPL/Enterprise obligations for their use.
+leafmachine2,GPL-3.0,external repository,not bundled,https://github.com/Gene-Weaver/LeafMachine2,https://www.leafmachine.org/,Executed only through an explicit external installation; model-specific terms should also be checked.
+coco,format/reference dataset,annotation format,not bundled,https://doi.org/10.1007/978-3-319-10602-1_48,https://cocodataset.org/,OmniPhenoR implements interchange structures; it does not redistribute the COCO dataset.

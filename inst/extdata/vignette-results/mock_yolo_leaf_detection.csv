@@ -1,0 +1,4 @@
+image_id,object_id,class,confidence,xmin,ymin,xmax,ymax,engine,model_id
+plant_001,1,leaf,0.96,18,14,72,93,mock_yolo,frozen_teaching_model
+plant_001,2,leaf,0.89,78,19,126,98,mock_yolo,frozen_teaching_model
+plant_001,3,flower,0.84,52,8,70,27,mock_yolo,frozen_teaching_model

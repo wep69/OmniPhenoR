@@ -1,0 +1,20 @@
+test_that("experiment object and project conversion preserve identity", {
+  e <- pheno_experiment("soy", "Soybean")
+  expect_s3_class(e, "pheno_experiment")
+  expect_equal(e$study, "soy")
+  expect_equal(e$schema_version, "0.5")
+  p <- pheno_project("maize", metadata=list(year=2026))
+  z <- pheno_as_experiment(p)
+  expect_s3_class(z, "pheno_experiment")
+  expect_equal(z$metadata$year, 2026)
+})
+
+test_that("catalog add find remove is round-trip", {
+  root <- tempfile("catalog_"); c <- pheno_catalog(root)
+  e <- pheno_experiment("s1", "Study 1", root=tempdir())
+  pheno_catalog_add(c, e)
+  expect_equal(nrow(pheno_catalog_find(c, study="s1")), 1)
+  expect_equal(pheno_catalog_summary(c)$experiments, 1)
+  pheno_catalog_remove(c, e$experiment_id)
+  expect_equal(pheno_catalog_summary(c)$experiments, 0)
+})

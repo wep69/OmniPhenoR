@@ -1,0 +1,61 @@
+block,module,primary_function,introduced,status
+178,Experiment-level object,pheno_experiment,0.5.0,implemented
+179,Legacy project conversion,pheno_as_experiment,0.5.0,implemented
+180,Experiment catalog,pheno_catalog,0.5.0,implemented
+181,Catalog registration,pheno_catalog_add,0.5.0,implemented
+182,Catalog search,pheno_catalog_find,0.5.0,implemented
+183,Catalog removal,pheno_catalog_remove,0.5.0,implemented
+184,Catalog summary,pheno_catalog_summary,0.5.0,implemented
+185,SHA-256 integrity,pheno_checksum,0.5.0,implemented
+186,Portable file registry,pheno_file_register,0.5.0,implemented
+187,File information,pheno_file_info,0.5.0,implemented
+188,File verification,pheno_file_verify,0.5.0,implemented
+189,Relocatable experiment roots,pheno_relocate,0.5.0,implemented
+190,Experiment manifests,pheno_manifest,0.5.0,implemented
+191,Manifest verification,pheno_verify_manifest,0.5.0,implemented
+192,Storage profiles,pheno_storage,0.5.0,implemented
+193,Table writing,pheno_table_write,0.5.0,implemented
+194,Table reading,pheno_table_read,0.5.0,implemented
+195,Arrow dataset adapter,pheno_dataset,0.5.0,implemented
+196,DuckDB connection,pheno_db,0.5.0,implemented
+197,DuckDB table registration,pheno_db_register,0.5.0,implemented
+198,DuckDB queries,pheno_db_query,0.5.0,implemented
+199,Unified table query,pheno_query,0.5.0,implemented
+200,Data lineage registration,pheno_lineage_add,0.5.0,implemented
+201,Data lineage inspection,pheno_lineage,0.5.0,implemented
+202,Schema objects,pheno_schema,0.5.0,implemented
+203,Schema validation,pheno_schema_validate,0.5.0,implemented
+204,Schema migration,pheno_migrate,0.5.0,implemented
+205,Observed-variable registry,pheno_variable,0.5.0,implemented
+206,Germplasm registry,pheno_germplasm,0.5.0,implemented
+207,Location registry,pheno_location,0.5.0,implemented
+208,Sensor registry,pheno_sensor,0.5.0,implemented
+209,Protocol registry,pheno_protocol,0.5.0,implemented
+210,Contributor registry,pheno_person,0.5.0,implemented
+211,License registry,pheno_license,0.5.0,implemented
+212,Access-policy registry,pheno_access_policy,0.5.0,implemented
+213,Unit validation,pheno_unit_validate,0.5.0,implemented
+214,Experiment registry integration,pheno_register,0.5.0,implemented
+215,JSON export,pheno_to_json,0.5.0,implemented
+216,JSON import,pheno_from_json,0.5.0,implemented
+217,JSON-LD discovery metadata,pheno_to_jsonld,0.5.0,implemented
+218,MIAPPE 1.2 mapping,pheno_miappe_mapping,0.5.0,implemented
+219,MIAPPE validation,pheno_miappe_validate,0.5.0,implemented
+220,MIAPPE export,pheno_miappe_export,0.5.0,implemented
+221,MIAPPE import,pheno_miappe_import,0.5.0,implemented
+222,Missing-metadata diagnostics,pheno_metadata_missing,0.5.0,implemented
+223,BrAPI client,pheno_brapi,0.5.0,implemented
+224,BrAPI status,pheno_brapi_status,0.5.0,implemented
+225,BrAPI capability discovery,pheno_brapi_capabilities,0.5.0,implemented
+226,BrAPI dry-run request,pheno_brapi_call,0.5.0,implemented
+227,BrAPI export mapping,pheno_brapi_export,0.5.0,implemented
+228,BrAPI import mapping,pheno_brapi_import,0.5.0,implemented
+229,FAIR evidence audit,pheno_fair_audit,0.5.0,implemented
+230,Privacy audit,pheno_privacy_audit,0.5.0,implemented
+231,Publication readiness,pheno_publish_check,0.5.0,implemented
+232,Dataset snapshots,pheno_snapshot,0.5.0,implemented
+233,Snapshot differences,pheno_diff,0.5.0,implemented
+234,Portable data packing,pheno_pack,0.5.0,implemented
+235,Portable bundle opening,pheno_pack_open,0.5.0,implemented
+236,Dataset README,pheno_dataset_readme,0.5.0,implemented
+237,Reproducibility bundle,pheno_reproducibility_bundle,0.5.0,implemented

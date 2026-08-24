@@ -1,0 +1,4 @@
+file_id,path,type,size,sha256
+file_01,raw/img001.tif,image,2450012,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+file_02,derived/mask001.rds,mask,12022,bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+file_03,tables/traits.parquet,phenotype_table,452991,cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc

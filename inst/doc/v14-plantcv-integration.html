@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>OmniPhenoR and PlantCV: Adapter-Based Plant Image Analysis</title>
+  <style>
+html {
+color: #1a1a1a;
+background-color: #fdfdfd;
+}
+body {
+margin: 0 auto;
+max-width: 36em;
+padding-left: 50px;
+padding-right: 50px;
+padding-top: 50px;
+padding-bottom: 50px;
+hyphens: auto;
+overflow-wrap: break-word;
+text-rendering: optimizeLegibility;
+font-kerning: normal;
+}
+@media (max-width: 600px) {
+body {
+font-size: 0.9em;
+padding: 12px;
+}
+h1 {
+font-size: 1.8em;
+}
+}
+@media print {
+html {
+background-color: white;
+}
+body {
+background-color: transparent;
+color: black;
+font-size: 12pt;
+}
+p, h2, h3 {
+orphans: 3;
+widows: 3;
+}
+h2, h3, h4 {
+page-break-after: avoid;
+}
+}
+p {
+margin: 1em 0;
+}
+a {
+color: #1a1a1a;
+}
+a:visited {
+color: #1a1a1a;
+}
+img {
+max-width: 100%;
+}
+svg {
+height: auto;
+max-width: 100%;
+}
+h1, h2, h3, h4, h5, h6 {
+margin-top: 1.4em;
+}
+h5, h6 {
+font-size: 1em;
+font-style: italic;
+}
+h6 {
+font-weight: normal;
+}
+ol, ul {
+padding-left: 1.7em;
+margin-top: 1em;
+}
+li > ol, li > ul {
+margin-top: 0;
+}
+blockquote {
+margin: 1em 0 1em 1.7em;
+padding-left: 1em;
+border-left: 2px solid #e6e6e6;
+color: #606060;
+}
+code {
+font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+font-size: 85%;
+margin: 0;
+hyphens: manual;
+}
+pre {
+margin: 1em 0;
+overflow: auto;
+}
+pre code {
+padding: 0;
+overflow: visible;
+overflow-wrap: normal;
+}
+.sourceCode {
+background-color: transparent;
+overflow: visible;
+}
+hr {
+background-color: #1a1a1a;
+border: none;
+height: 1px;
+margin: 1em 0;
+}
+table {
+margin: 1em 0;
+border-collapse: collapse;
+width: 100%;
+overflow-x: auto;
+display: block;
+font-variant-numeric: lining-nums tabular-nums;
+}
+table caption {
+margin-bottom: 0.75em;
+}
+tbody {
+margin-top: 0.5em;
+border-top: 1px solid #1a1a1a;
+border-bottom: 1px solid #1a1a1a;
+}
+th {
+border-top: 1px solid #1a1a1a;
+padding: 0.25em 0.5em 0.25em 0.5em;
+}
+td {
+padding: 0.125em 0.5em 0.25em 0.5em;
+}
+header {
+margin-bottom: 4em;
+text-align: center;
+}
+#TOC li {
+list-style: none;
+}
+#TOC ul {
+padding-left: 1.3em;
+}
+#TOC > ul {
+padding-left: 0;
+}
+#TOC a:not(:hover) {
+text-decoration: none;
+}
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+
+div.csl-bib-body { }
+div.csl-entry {
+clear: both;
+margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+margin-left:2em;
+text-indent:-2em;
+}
+div.csl-left-margin {
+min-width:2em;
+float:left;
+}
+div.csl-right-inline {
+margin-left:2em;
+padding-left:1em;
+}
+div.csl-indent {
+margin-left: 2em;
+} </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">OmniPhenoR and PlantCV: Adapter-Based Plant Image
+Analysis</h1>
+</header>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#purpose" id="toc-purpose">Purpose</a></li>
+<li><a href="#check-before-use" id="toc-check-before-use">1. Check
+before use</a></li>
+<li><a href="#adapter-first-design" id="toc-adapter-first-design">2.
+Adapter-first design</a></li>
+<li><a href="#built-in-minimal-route" id="toc-built-in-minimal-route">3.
+Built-in minimal route</a></li>
+<li><a href="#scientific-comparison-with-the-native-route" id="toc-scientific-comparison-with-the-native-route">4. Scientific
+comparison with the native route</a></li>
+<li><a href="#leaf-morphology-bridge" id="toc-leaf-morphology-bridge">5.
+Leaf morphology bridge</a></li>
+<li><a href="#recommended-study-design" id="toc-recommended-study-design">6. Recommended study design</a></li>
+<li><a href="#external-plantcv-workflow-pattern" id="toc-external-plantcv-workflow-pattern">7. External PlantCV workflow
+pattern</a></li>
+<li><a href="#provenance" id="toc-provenance">8. Provenance</a></li>
+<li><a href="#common-mistakes" id="toc-common-mistakes">9. Common
+mistakes</a></li>
+<li><a href="#interpretation-example" id="toc-interpretation-example">10. Interpretation example</a></li>
+<li><a href="#final-perspective" id="toc-final-perspective">Final
+perspective</a></li>
+</ul>
+</nav>
+<p><code>{r setup, include=FALSE} knitr::opts_chunk$set(collapse=TRUE, comment=&quot;#&gt;&quot;, fig.width=7, fig.height=5)</code></p>
+<h2 id="purpose">Purpose</h2>
+<p>PlantCV is a mature open-source Python project for plant phenotyping
+and image analysis. OmniPhenoR 0.3.0 does not attempt to reimplement the
+PlantCV ecosystem. Instead, it provides a narrow adapter boundary that
+converts PlantCV-derived masks or measurements into canonical OmniPhenoR
+objects. This lets downstream morphology, disease, texture, identity,
+and reporting code remain unchanged. PlantCV v4 is described as an
+image-analysis platform for high-throughput plant phenotyping <span class="citation" data-cites="Schuhl2026_PlantCV4">(<a href="#ref-Schuhl2026_PlantCV4" role="doc-biblioref">Schuhl et al.
+2026</a>)</span>.</p>
+<p><svg id="svg_0a6072fa838ce69d11bf" width="1100" height="620" viewBox="0 0 1100 620"><rect width="1100" height="620" fill="white" /><g font-family="sans-serif" fill="#111"><text x="550" y="45" text-anchor="middle" font-size="28" font-weight="bold">OmniPhenoR 0.3.0 interoperability architecture</text><rect x="390" y="80" width="320" height="70" rx="12" fill="#eef2f7" stroke="#222" /><text x="550" y="123" text-anchor="middle" font-size="24">Public R capability API</text><path d="M550 150 V205" stroke="#222" stroke-width="3" /><rect x="80" y="210" width="250" height="85" rx="12" fill="#f8f8f8" stroke="#333" /><text x="205" y="245" text-anchor="middle" font-size="21">Classical R core</text><text x="205" y="273" text-anchor="middle" font-size="16">RGB • texture • morphology</text><rect x="425" y="210" width="250" height="85" rx="12" fill="#f8f8f8" stroke="#333" /><text x="550" y="245" text-anchor="middle" font-size="21">Native R torch</text><text x="550" y="273" text-anchor="middle" font-size="16">segmentation • classification</text><rect x="770" y="210" width="250" height="85" rx="12" fill="#f8f8f8" stroke="#333" /><text x="895" y="245" text-anchor="middle" font-size="21">Optional backends</text><text x="895" y="273" text-anchor="middle" font-size="16">PlantCV • YOLO • LeafMachine2</text><path d="M550 205 H205 V210 M550 205 V210 M550 205 H895 V210" stroke="#222" stroke-width="3" fill="none" /><rect x="260" y="355" width="580" height="95" rx="12" fill="#eef2f7" stroke="#222" /><text x="550" y="390" text-anchor="middle" font-size="22">Canonical scientific objects</text><text x="550" y="421" text-anchor="middle" font-size="18">pheno_prediction • pheno_detection • pheno_instances</text><path d="M205 295 V335 H550 V355 M550 295 V355 M895 295 V335 H550" stroke="#222" stroke-width="3" fill="none" /><rect x="330" y="500" width="440" height="75" rx="12" fill="#f8f8f8" stroke="#333" /><text x="550" y="532" text-anchor="middle" font-size="20">Traits + experimental identity</text><text x="550" y="558" text-anchor="middle" font-size="16">organ → plant → plot → environment</text><path d="M550 450 V500" stroke="#222" stroke-width="3" /></g></svg></p>
+<h2 id="check-before-use">1. Check before use</h2>
+<p><code>{r status} pheno_plantcv(task = &quot;status&quot;) pheno_backend_info(&quot;plantcv&quot;)</code></p>
+<p>The status call is intentionally conservative. It does not install
+PlantCV.</p>
+<h2 id="adapter-first-design">2. Adapter-first design</h2>
+<p>PlantCV workflows often contain crop-, organ-, camera-, and
+acquisition-specific preprocessing. Hard-coding one workflow into the
+package would imply a false universality. The recommended integration
+therefore accepts a user-supplied adapter.</p>
+<p>```{r adapter} plantcv_like &lt;- function(img) { # In a real study
+this function may call PlantCV through reticulate. pheno_segment(img,
+index = “ExG”) }</p>
+<p>pred &lt;- pheno_plantcv_segment( pheno_data(“leaf_rgb”), adapter =
+plantcv_like, image_id = “leaf_001” ) pred</p>
+<pre><code>
+The returned object is a `pheno_prediction`, so the rest of the analysis is ordinary OmniPhenoR code.
+
+```{r morph}
+pheno_morphology(pred$mask)</code></pre>
+<h2 id="built-in-minimal-route">3. Built-in minimal route</h2>
+<p>For basic RGB files, an experimental route can call a locally
+installed PlantCV module. It uses a simple color-space conversion plus
+Otsu thresholding. This is intentionally narrow and should be considered
+a starting point, not a universal phenotyping method.</p>
+<p><code>{r plantcv-real, eval=FALSE} pheno_plantcv_segment(   &quot;leaf_photo.png&quot;,   object_type = &quot;light&quot;,   image_id = &quot;plant_17_leaf_03&quot; )</code></p>
+<p>Before running this code, validate the environment deliberately:</p>
+<p><code>{r validate-real, eval=FALSE} pheno_python_require(&quot;plantcv&quot;, action = &quot;declare&quot;) pheno_python_validate(&quot;plantcv&quot;, initialize = TRUE)</code></p>
+<h2 id="scientific-comparison-with-the-native-route">4. Scientific
+comparison with the native route</h2>
+<p>A PlantCV-derived mask should be compared against an independent
+annotation or physical reference, not merely accepted because the
+backend is established.</p>
+<p>```{r compare} truth &lt;- pheno_data(“leaf_mask”) img &lt;-
+pheno_data(“leaf_rgb”)</p>
+<p>native &lt;- pheno_segment(img, “ExG”) plantcv_demo &lt;-
+pheno_plantcv_segment(img, adapter = plantcv_like)</p>
+<p>pheno_compare_segmentation( truth, native = native, plantcv =
+plantcv_demo )</p>
+<pre><code>
+A useful analysis asks two questions:
+
+1. How different are the masks?
+2. Does the difference materially change the final phenotype?
+
+```{r phenotype-bias}
+pheno_compare_segmentation(
+  truth,
+  native = native,
+  plantcv = plantcv_demo,
+  phenotype_fun = mean
+)</code></pre>
+<p>The second comparison is often more important in agronomic
+interpretation.</p>
+<h2 id="leaf-morphology-bridge">5. Leaf morphology bridge</h2>
+<p><code>{r bridge} pheno_plantcv_morphology(img, adapter = plantcv_like)</code></p>
+<p>This function deliberately uses OmniPhenoR’s canonical morphology
+engine after segmentation. The advantage is comparability across
+engines: the same area and shape definitions can be applied to masks
+produced by native thresholding, R <code>torch</code>, PlantCV, or other
+backends.</p>
+<h2 id="recommended-study-design">6. Recommended study design</h2>
+<p>For a controlled leaf-area study:</p>
+<ul>
+<li>define image acquisition and calibration independently of treatment
+outcomes;</li>
+<li>reserve manually annotated leaves spanning size, color, and lighting
+conditions;</li>
+<li>compare PlantCV and at least one transparent baseline;</li>
+<li>quantify area bias, not only Dice/IoU;</li>
+<li>inspect failures visually;</li>
+<li>freeze the chosen adapter and record its code hash;</li>
+<li>apply the same workflow to all experimental units.</li>
+</ul>
+<p>For disease phenotyping, validate the healthy-tissue/lesion
+definition separately. A high-quality whole-leaf mask does not guarantee
+accurate lesion segmentation.</p>
+<h2 id="external-plantcv-workflow-pattern">7. External PlantCV workflow
+pattern</h2>
+<p>The most reproducible pattern for a complex workflow is to keep the
+PlantCV analysis in a dedicated Python script and expose a stable R
+adapter.</p>
+<p>```{r complex-adapter, eval=FALSE} plantcv_adapter &lt;-
+function(path) { #
+reticulate::source_python(“analysis/plantcv_pipeline.py”) # output &lt;-
+plantcv_pipeline(path) # convert output to a binary matrix output }</p>
+<p>pred &lt;- pheno_plantcv_segment( “data/plant_001.png”, adapter =
+plantcv_adapter ) ```</p>
+<p>The Python script can evolve independently while the R-facing result
+remains a canonical mask.</p>
+<h2 id="provenance">8. Provenance</h2>
+<p>Record:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Item</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>image id</td>
+<td><code>plant_001</code></td>
+</tr>
+<tr class="even">
+<td>PlantCV version</td>
+<td>local environment</td>
+</tr>
+<tr class="odd">
+<td>Python executable</td>
+<td>explicit path</td>
+</tr>
+<tr class="even">
+<td>workflow script</td>
+<td>hash or repository commit</td>
+</tr>
+<tr class="odd">
+<td>segmentation settings</td>
+<td>threshold/channel/filter sizes</td>
+</tr>
+<tr class="even">
+<td>input image hash</td>
+<td>SHA-256</td>
+</tr>
+<tr class="odd">
+<td>output mask hash</td>
+<td>SHA-256</td>
+</tr>
+</tbody>
+</table>
+<h2 id="common-mistakes">9. Common mistakes</h2>
+<ul>
+<li>Installing PlantCV automatically during package installation.</li>
+<li>Assuming one PlantCV threshold pipeline generalizes to all
+crops.</li>
+<li>Mixing PlantCV morphology definitions with OmniPhenoR morphology
+without documenting the difference.</li>
+<li>Choosing segmentation parameters because they maximize a treatment
+effect.</li>
+<li>Failing to keep the experimental identity attached after batch
+processing.</li>
+</ul>
+<h2 id="interpretation-example">10. Interpretation example</h2>
+<p>Suppose PlantCV and the native ExG method have similar Dice, but
+PlantCV systematically underestimates leaf margins by 3%. If the
+scientific endpoint is leaf area, the 3% bias may matter more than the
+small difference in Dice. Conversely, if the endpoint is lesion severity
+restricted to the interior leaf area, boundary disagreement may be less
+consequential. Validation should therefore target the derived trait.</p>
+<h2 id="final-perspective">Final perspective</h2>
+<p>The PlantCV integration is intentionally modular. PlantCV remains the
+specialist image-analysis engine; OmniPhenoR supplies canonical outputs,
+cross-engine comparison, provenance, experimental identity, and a stable
+R-facing workflow.</p>
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list">
+<div id="ref-Schuhl2026_PlantCV4" class="csl-entry" role="listitem">
+Schuhl, Haley, Keely E. Brown, Hudanyun Sheng, Parag K. Bhatt, Jorge
+Gutierrez, et al. 2026. <span>“PlantCV V4: Image Analysis Software for
+High-Throughput Plant Phenotyping.”</span> <em>The Plant Phenome
+Journal</em> 9 (1): e70065. <a href="https://doi.org/10.1002/ppj2.70065">https://doi.org/10.1002/ppj2.70065</a>.
+</div>
+</div>
+</body>
+</html>

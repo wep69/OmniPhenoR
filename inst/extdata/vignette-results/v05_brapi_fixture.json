@@ -1,0 +1,13 @@
+{
+  "study": {
+    "studyDbId": "soy2026",
+    "studyName": "Soybean drought 2026"
+  },
+  "observationVariables": [
+    {
+      "observationVariableDbId": "cc_exg",
+      "observationVariableName": "green canopy cover"
+    }
+  ],
+  "dry_run": true
+}

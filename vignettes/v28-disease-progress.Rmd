@@ -1,0 +1,166 @@
+---
+title: "OmniPhenoR Disease Progress: From Lesion Segmentation to AUDPC"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
+bibliography: references.bib
+link-citations: true
+vignette: >
+  %\VignetteIndexEntry{OmniPhenoR Disease Progress: From Lesion Segmentation to AUDPC}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse=TRUE, comment="#>", fig.width=7, fig.height=5)
+library(OmniPhenoR)
+```
+
+
+## Purpose
+
+Earlier OmniPhenoR versions quantify lesion masks and disease severity at a single acquisition. Version 0.4.0 connects those repeated severity estimates into disease-progress trajectories. The area under the disease progress curve (AUDPC) has a long history as an integrated measure of disease intensity through time; Shaner and Finney's wheat study is a classic use of this approach [@Shaner1977_AUDPC].
+
+![](assets/disease-progress.png)
+
+## 1. Teaching disease series
+
+```{r disease-data}
+d <- pheno_data("disease_series")
+head(d)
+```
+
+The table contains repeated severity measurements for two genotypes.
+
+## 2. Disease progress per plant
+
+```{r progress}
+p <- pheno_disease_progress(
+  d,
+  time = "day",
+  severity = "severity",
+  group = "plant_id"
+)
+p
+```
+
+The output contains AUDPC, standardized AUDPC, maximum severity, threshold-defined onset, and maximum observed rate.
+
+## 3. Preserve genotype and plant identity
+
+```{r nested}
+p2 <- pheno_disease_progress(
+  d,
+  "day",
+  "severity",
+  group = c("genotype", "plant_id"),
+  onset_threshold = 10
+)
+p2
+```
+
+The genotype label is not the replicate identifier. Plant-level summaries should be generated first and then compared between genotypes using the experimental design.
+
+## 4. AUDPC directly from one plant
+
+```{r audpc}
+d1 <- subset(d, plant_id == "D01")
+pheno_auc(d1, "day", "severity")
+pheno_auc(d1, "day", "severity", standardized = TRUE)
+```
+
+The trapezoidal rule integrates severity over time. Standardized AUDPC divides by the observation duration and can help when windows differ slightly, but only when the biological interpretation remains comparable.
+
+## 5. Partial AUDPC
+
+```{r partial}
+pheno_auc(
+  d1,
+  "day",
+  "severity",
+  from = 7,
+  to = 21
+)
+```
+
+Partial AUC can focus on an epidemiologically relevant stage. The window should be defined before inspecting treatment effects.
+
+## 6. Disease onset
+
+The `onset_threshold` is a measurement definition, not a universal epidemiological constant.
+
+```{r onset}
+pheno_disease_progress(
+  d,
+  "day",
+  "severity",
+  group = "plant_id",
+  onset_threshold = 5
+)
+```
+
+A threshold should be selected from the measurement sensitivity and biological objective. If the imaging system cannot reliably distinguish 1% severity from background, a 1% onset threshold is not defensible.
+
+## 7. Smooth trajectory and derivative
+
+```{r disease-smooth}
+sm <- pheno_smooth(d1, "day", "severity", method = "spline")
+rate <- pheno_derivative(d1, "day", "severity", smooth = "spline")
+sm
+rate
+```
+
+The derivative approximates the instantaneous increase in severity, but its reliability depends on acquisition frequency and segmentation repeatability.
+
+## 8. Detect acceleration/change
+
+```{r disease-changepoint}
+pheno_changepoints(
+  d1,
+  "day",
+  "severity",
+  method = "slope",
+  min_segment = 2
+)
+```
+
+For sparse disease assessments, a single changepoint is descriptive rather than definitive evidence of a biological transition.
+
+## 9. Image-level severity belongs upstream
+
+A complete workflow can be:
+
+```text
+RGB image
+ → leaf segmentation
+ → lesion segmentation
+ → severity (%)
+ → plant × date table
+ → pheno_disease_progress()
+ → plant-level AUDPC/onset/rate
+ → treatment/genotype analysis
+```
+
+Uncertainty in segmentation can propagate into disease-progress traits. If possible, validate severity against independent annotations across the full severity range rather than only low-disease images.
+
+## 10. Irregular observation intervals
+
+AUDPC naturally uses the actual time differences. This is preferable to pretending that intervals were equal. However, missing an acquisition near the period of fastest increase can still bias curve features and should be assessed with sensitivity analyses.
+
+## Reporting checklist
+
+Report lesion/leaf segmentation method, severity definition, temporal scale, acquisition dates, AUDPC window, standardized versus raw AUDPC, onset threshold, smoothing if used, missing acquisition handling, subject identity, and the statistical model used to compare plant-level dynamic traits.
+
+## Final perspective
+
+Disease-progress phenotyping is not just repeated image segmentation. The scientific endpoint is the **trajectory of disease on a defined biological unit**, with image-processing uncertainty, observation timing, and experimental replication preserved.
+
+
+## Extended worked interpretation
+
+Two genotypes can have the same final severity but very different disease histories. One may develop symptoms early and plateau, while another remains healthy longer and accelerates late. AUDPC captures part of this cumulative difference, whereas onset and maximum rate describe complementary epidemic features. Reporting several predeclared dynamic traits can therefore be more informative than final severity alone.
+
+When lesions are detected automatically, false positives near senescent tissue can create an artificial late epidemic acceleration. Compare representative masks over time and, when possible, validate severity across early, intermediate and late stages. A segmentation model validated only at high severity may be unsuitable for estimating onset.
+
+Acquisition timing matters strongly for epidemic rate. If the true acceleration occurs between widely spaced observations, the largest interval slope underestimates the peak. Use that limitation in interpretation rather than presenting the interval rate as an instantaneous biological constant.

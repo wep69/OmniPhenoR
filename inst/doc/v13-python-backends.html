@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>OmniPhenoR Python Backends: Capability Discovery Without Mandatory Python</title>
+  <style>
+html {
+color: #1a1a1a;
+background-color: #fdfdfd;
+}
+body {
+margin: 0 auto;
+max-width: 36em;
+padding-left: 50px;
+padding-right: 50px;
+padding-top: 50px;
+padding-bottom: 50px;
+hyphens: auto;
+overflow-wrap: break-word;
+text-rendering: optimizeLegibility;
+font-kerning: normal;
+}
+@media (max-width: 600px) {
+body {
+font-size: 0.9em;
+padding: 12px;
+}
+h1 {
+font-size: 1.8em;
+}
+}
+@media print {
+html {
+background-color: white;
+}
+body {
+background-color: transparent;
+color: black;
+font-size: 12pt;
+}
+p, h2, h3 {
+orphans: 3;
+widows: 3;
+}
+h2, h3, h4 {
+page-break-after: avoid;
+}
+}
+p {
+margin: 1em 0;
+}
+a {
+color: #1a1a1a;
+}
+a:visited {
+color: #1a1a1a;
+}
+img {
+max-width: 100%;
+}
+svg {
+height: auto;
+max-width: 100%;
+}
+h1, h2, h3, h4, h5, h6 {
+margin-top: 1.4em;
+}
+h5, h6 {
+font-size: 1em;
+font-style: italic;
+}
+h6 {
+font-weight: normal;
+}
+ol, ul {
+padding-left: 1.7em;
+margin-top: 1em;
+}
+li > ol, li > ul {
+margin-top: 0;
+}
+blockquote {
+margin: 1em 0 1em 1.7em;
+padding-left: 1em;
+border-left: 2px solid #e6e6e6;
+color: #606060;
+}
+code {
+font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+font-size: 85%;
+margin: 0;
+hyphens: manual;
+}
+pre {
+margin: 1em 0;
+overflow: auto;
+}
+pre code {
+padding: 0;
+overflow: visible;
+overflow-wrap: normal;
+}
+.sourceCode {
+background-color: transparent;
+overflow: visible;
+}
+hr {
+background-color: #1a1a1a;
+border: none;
+height: 1px;
+margin: 1em 0;
+}
+table {
+margin: 1em 0;
+border-collapse: collapse;
+width: 100%;
+overflow-x: auto;
+display: block;
+font-variant-numeric: lining-nums tabular-nums;
+}
+table caption {
+margin-bottom: 0.75em;
+}
+tbody {
+margin-top: 0.5em;
+border-top: 1px solid #1a1a1a;
+border-bottom: 1px solid #1a1a1a;
+}
+th {
+border-top: 1px solid #1a1a1a;
+padding: 0.25em 0.5em 0.25em 0.5em;
+}
+td {
+padding: 0.125em 0.5em 0.25em 0.5em;
+}
+header {
+margin-bottom: 4em;
+text-align: center;
+}
+#TOC li {
+list-style: none;
+}
+#TOC ul {
+padding-left: 1.3em;
+}
+#TOC > ul {
+padding-left: 0;
+}
+#TOC a:not(:hover) {
+text-decoration: none;
+}
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">OmniPhenoR Python Backends: Capability Discovery
+Without Mandatory Python</h1>
+</header>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#purpose" id="toc-purpose">Purpose</a></li>
+<li><a href="#learning-objectives" id="toc-learning-objectives">Learning
+objectives</a></li>
+<li><a href="#read-only-environment-inspection" id="toc-read-only-environment-inspection">1. Read-only environment
+inspection</a></li>
+<li><a href="#requirements-are-declarations-not-hidden-installation-hooks" id="toc-requirements-are-declarations-not-hidden-installation-hooks">2.
+Requirements are declarations, not hidden installation hooks</a></li>
+<li><a href="#backend-registry" id="toc-backend-registry">3. Backend
+registry</a>
+<ul>
+<li><a href="#interpretation" id="toc-interpretation">Interpretation</a></li>
+</ul></li>
+<li><a href="#why-automatic-installation-is-intentionally-avoided" id="toc-why-automatic-installation-is-intentionally-avoided">4. Why
+automatic installation is intentionally avoided</a></li>
+<li><a href="#custom-adapter-pattern" id="toc-custom-adapter-pattern">5.
+Custom adapter pattern</a></li>
+<li><a href="#common-mistakes" id="toc-common-mistakes">7. Common
+mistakes</a>
+<ul>
+<li><a href="#mistake-treating-reticulate-availability-as-plantcv-availability" id="toc-mistake-treating-reticulate-availability-as-plantcv-availability">Mistake:
+treating <code>reticulate</code> availability as PlantCV
+availability</a></li>
+<li><a href="#mistake-initializing-python-in-every-vignette" id="toc-mistake-initializing-python-in-every-vignette">Mistake:
+initializing Python in every vignette</a></li>
+<li><a href="#mistake-hiding-the-executable" id="toc-mistake-hiding-the-executable">Mistake: hiding the
+executable</a></li>
+<li><a href="#mistake-allowing-a-package-load-to-mutate-environments" id="toc-mistake-allowing-a-package-load-to-mutate-environments">Mistake:
+allowing a package load to mutate environments</a></li>
+</ul></li>
+<li><a href="#recommended-reporting-language" id="toc-recommended-reporting-language">8. Recommended reporting
+language</a></li>
+<li><a href="#minimal-reusable-pattern" id="toc-minimal-reusable-pattern">9. Minimal reusable pattern</a></li>
+<li><a href="#only-when-the-backend-is-intentionally-used" id="toc-only-when-the-backend-is-intentionally-used">Only when the
+backend is intentionally used:</a></li>
+<li><a href="#pheno_python_statusinitialize-true" id="toc-pheno_python_statusinitialize-true">pheno_python_status(initialize
+= TRUE)</a></li>
+<li><a href="#pheno_backend_validateplantcv-initialize_python-true" id="toc-pheno_backend_validateplantcv-initialize_python-true">pheno_backend_validate(“plantcv”,
+initialize_python = TRUE)</a>
+<ul>
+<li><a href="#final-perspective" id="toc-final-perspective">Final
+perspective</a></li>
+</ul></li>
+</ul>
+</nav>
+<p><code>{r setup, include=FALSE} knitr::opts_chunk$set(collapse=TRUE, comment=&quot;#&gt;&quot;, fig.width=7, fig.height=5)</code></p>
+<h2 id="purpose">Purpose</h2>
+<p>OmniPhenoR 0.3.0 introduces Python as an <strong>optional capability
+layer</strong>, not as a package-wide dependency. The design goal is to
+let an R workflow discover, validate, and use specialized
+computer-vision backends without making ordinary installation, core
+analyses, or documentation depend on Python.</p>
+<p><svg id="svg_0a6072fa838ce69d11bf" width="1100" height="620" viewBox="0 0 1100 620"><rect width="1100" height="620" fill="white" /><g font-family="sans-serif" fill="#111"><text x="550" y="45" text-anchor="middle" font-size="28" font-weight="bold">OmniPhenoR 0.3.0 interoperability architecture</text><rect x="390" y="80" width="320" height="70" rx="12" fill="#eef2f7" stroke="#222" /><text x="550" y="123" text-anchor="middle" font-size="24">Public R capability API</text><path d="M550 150 V205" stroke="#222" stroke-width="3" /><rect x="80" y="210" width="250" height="85" rx="12" fill="#f8f8f8" stroke="#333" /><text x="205" y="245" text-anchor="middle" font-size="21">Classical R core</text><text x="205" y="273" text-anchor="middle" font-size="16">RGB • texture • morphology</text><rect x="425" y="210" width="250" height="85" rx="12" fill="#f8f8f8" stroke="#333" /><text x="550" y="245" text-anchor="middle" font-size="21">Native R torch</text><text x="550" y="273" text-anchor="middle" font-size="16">segmentation • classification</text><rect x="770" y="210" width="250" height="85" rx="12" fill="#f8f8f8" stroke="#333" /><text x="895" y="245" text-anchor="middle" font-size="21">Optional backends</text><text x="895" y="273" text-anchor="middle" font-size="16">PlantCV • YOLO • LeafMachine2</text><path d="M550 205 H205 V210 M550 205 V210 M550 205 H895 V210" stroke="#222" stroke-width="3" fill="none" /><rect x="260" y="355" width="580" height="95" rx="12" fill="#eef2f7" stroke="#222" /><text x="550" y="390" text-anchor="middle" font-size="22">Canonical scientific objects</text><text x="550" y="421" text-anchor="middle" font-size="18">pheno_prediction • pheno_detection • pheno_instances</text><path d="M205 295 V335 H550 V355 M550 295 V355 M895 295 V335 H550" stroke="#222" stroke-width="3" fill="none" /><rect x="330" y="500" width="440" height="75" rx="12" fill="#f8f8f8" stroke="#333" /><text x="550" y="532" text-anchor="middle" font-size="20">Traits + experimental identity</text><text x="550" y="558" text-anchor="middle" font-size="16">organ → plant → plot → environment</text><path d="M550 450 V500" stroke="#222" stroke-width="3" /></g></svg></p>
+<p>The distinction between <em>interface availability</em> and
+<em>scientific validity</em> is essential. A successful Python import
+proves only that software can be reached. It does not prove that a model
+is appropriate for a crop, camera, organ, disease, growth stage, or
+deployment domain.</p>
+<h2 id="learning-objectives">Learning objectives</h2>
+<p>After this vignette, the reader should be able to:</p>
+<ul>
+<li>inspect Python and backend status without initializing Python;</li>
+<li>understand when <code>reticulate::py_require()</code> is
+appropriate;</li>
+<li>distinguish environment resolution from backend validation;</li>
+<li>avoid silent package installation during checks and vignettes;</li>
+<li>register custom adapters that return canonical OmniPhenoR
+objects;</li>
+<li>record enough environment metadata to reproduce a result later.</li>
+</ul>
+<h2 id="read-only-environment-inspection">1. Read-only environment
+inspection</h2>
+<p>The default status call is deliberately non-initializing.</p>
+<p><code>{r python-status} pheno_python_status() pheno_python_packages(c(&quot;plantcv&quot;, &quot;ultralytics&quot;), initialize = FALSE)</code></p>
+<p>When <code>initialize = FALSE</code>, module availability may remain
+unknown. This is preferable to unexpectedly initializing an environment
+during package load or documentation rendering.</p>
+<p>A deliberate backend session can request initialization:</p>
+<p><code>{r python-status-live, eval=FALSE} pheno_python_status(initialize = TRUE)</code></p>
+<p>Use this only when the environment should actually be touched.</p>
+<h2 id="requirements-are-declarations-not-hidden-installation-hooks">2.
+Requirements are declarations, not hidden installation hooks</h2>
+<p>Current <code>reticulate</code> guidance favors
+<code>py_require()</code> for declaring Python requirements. OmniPhenoR
+exposes that capability only through an explicit action. Calling the
+default route is read-only:</p>
+<p><code>{r requirements} pheno_python_require(&quot;plantcv&quot;, action = &quot;check&quot;) pheno_python_require(&quot;yolo&quot;, action = &quot;check&quot;)</code></p>
+<p>Declaring requirements is explicit:</p>
+<p><code>{r requirements-declare, eval=FALSE} pheno_python_require(&quot;plantcv&quot;, action = &quot;declare&quot;)</code></p>
+<p>No <code>.onLoad()</code> hook silently calls
+<code>py_require()</code>. This choice keeps the package predictable in
+offline, CRAN, institutional, and teaching environments. The user
+retains control over whether Python should be managed by
+<code>reticulate</code>, a project virtual environment, conda, or an
+externally maintained installation.</p>
+<h2 id="backend-registry">3. Backend registry</h2>
+<p><code>{r backend-registry} pheno_backend_registry() pheno_backend_info(&quot;plantcv&quot;) pheno_backend_info(&quot;ultralytics_yolo&quot;)</code></p>
+<p>A backend record carries the conceptual task, expected canonical
+output, software language, package, implementation status, and licensing
+note. A backend may be <code>experimental</code> even when its software
+imports correctly.</p>
+<h3 id="interpretation">Interpretation</h3>
+<ul>
+<li><code>recommended</code> means a core OmniPhenoR route with strong
+package-level support.</li>
+<li><code>tested</code> means interface behavior is represented in
+automated tests.</li>
+<li><code>experimental</code> means the adapter exists, but users should
+validate it in their own deployment domain.</li>
+<li><code>available</code> never means biologically validated.</li>
+</ul>
+<h2 id="why-automatic-installation-is-intentionally-avoided">4. Why
+automatic installation is intentionally avoided</h2>
+<p>A package that silently resolves Python during installation can fail
+for reasons unrelated to the R code: compiler availability, CUDA
+drivers, conflicting PyTorch builds, operating-system restrictions,
+institutional proxies, or model licensing. OmniPhenoR therefore
+separates four stages:</p>
+<table>
+<colgroup>
+<col style="width: 30%" />
+<col style="width: 30%" />
+<col style="width: 40%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Stage</th>
+<th>Responsibility</th>
+<th style="text-align: right;">Network allowed?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>R package installation</td>
+<td>install R package and precompiled documentation</td>
+<td style="text-align: right;">no requirement</td>
+</tr>
+<tr class="even">
+<td>backend declaration</td>
+<td>state intended Python requirements</td>
+<td style="text-align: right;">only if user chooses</td>
+</tr>
+<tr class="odd">
+<td>backend validation</td>
+<td>import and inspect versions</td>
+<td style="text-align: right;">optional</td>
+</tr>
+<tr class="even">
+<td>scientific workflow</td>
+<td>run actual model</td>
+<td style="text-align: right;">explicit</td>
+</tr>
+</tbody>
+</table>
+<p>This architecture follows the current <code>reticulate</code> model
+in which <code>py_require()</code> can declare session requirements
+while environment resolution is deferred until Python is actually
+initialized.</p>
+<h2 id="custom-adapter-pattern">5. Custom adapter pattern</h2>
+<p>A backend does not need first-class package support to participate in
+an OmniPhenoR workflow. The minimum requirement is a function that
+returns a canonical or convertible result.</p>
+<p>```{r custom-adapter} adapter &lt;- pheno_python_model( predict =
+function(x) { data.frame( class = “leaf”, confidence = 0.94, xmin = 20,
+ymin = 15, xmax = 105, ymax = 90 ) }, task = “object_detection”,
+metadata = list(source = “teaching adapter”) )</p>
+<p>pred &lt;- pheno_detect(pheno_data(“leaf_rgb”), adapter) pred</p>
+<pre><code>
+This mechanism is also useful for adapters implemented with `reticulate`, command-line programs, REST-free local services, or institution-specific models.
+
+## 6. Environment reporting
+
+```{r environment-report}
+env &lt;- pheno_environment_report()
+names(env)</code></pre>
+<p>For a manuscript supplement or computational archive:</p>
+<p><code>{r environment-file} f &lt;- tempfile(fileext = &quot;.md&quot;) pheno_environment_report(f) readLines(f, n = 8) unlink(f)</code></p>
+<p>A Python-backed result should record, when applicable, the R version,
+OmniPhenoR version, <code>reticulate</code> version, Python executable,
+Python version, backend version, model identifier, weights hash, seed,
+input hash, and important processing arguments.</p>
+<h2 id="common-mistakes">7. Common mistakes</h2>
+<h3 id="mistake-treating-reticulate-availability-as-plantcv-availability">Mistake:
+treating <code>reticulate</code> availability as PlantCV
+availability</h3>
+<p><code>reticulate</code> being installed only means that the bridge
+exists. It says nothing about the selected Python interpreter or its
+packages.</p>
+<h3 id="mistake-initializing-python-in-every-vignette">Mistake:
+initializing Python in every vignette</h3>
+<p>This makes documentation slow and machine-dependent. Precompiled
+documentation should use frozen results or mock adapters for heavy
+optional workflows.</p>
+<h3 id="mistake-hiding-the-executable">Mistake: hiding the
+executable</h3>
+<p>Two analyses can both report “Python 3.12” while actually using
+different environments. Record the executable path when a real backend
+is initialized.</p>
+<h3 id="mistake-allowing-a-package-load-to-mutate-environments">Mistake:
+allowing a package load to mutate environments</h3>
+<p>Installation and package attachment should remain side-effect-light.
+Dependency resolution belongs to an explicit user or developer
+operation.</p>
+<h2 id="recommended-reporting-language">8. Recommended reporting
+language</h2>
+<p>A methods section can state that OmniPhenoR was used as the R
+orchestration layer, Python backends were optional and externally
+resolved, and backend versions plus model hashes were recorded in the
+analysis provenance. Avoid statements suggesting that a successful
+import constitutes model validation.</p>
+<h2 id="minimal-reusable-pattern">9. Minimal reusable pattern</h2>
+<p>```{r starter} pheno_backend_registry(“detection|segmentation”)
+pheno_python_require(“plantcv”, action = “check”)</p>
+<h1 id="only-when-the-backend-is-intentionally-used">Only when the
+backend is intentionally used:</h1>
+<h1 id="pheno_python_statusinitialize-true">pheno_python_status(initialize =
+TRUE)</h1>
+<h1 id="pheno_backend_validateplantcv-initialize_python-true">pheno_backend_validate(“plantcv”,
+initialize_python = TRUE)</h1>
+<p>```</p>
+<h2 id="final-perspective">Final perspective</h2>
+<p>The Python layer is a boundary, not a takeover. The public scientific
+grammar remains R-first, while specialized engines are treated as
+optional capabilities whose installation, licensing, execution, and
+validation remain explicit.</p>
+</body>
+</html>

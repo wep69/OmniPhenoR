@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>OmniPhenoR Classical versus Deep-Learning Phenotyping</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+<style type="text/css">
+
+div.csl-bib-body { }
+div.csl-entry {
+clear: both;
+}
+.hanging div.csl-entry {
+margin-left:2em;
+text-indent:-2em;
+}
+div.csl-left-margin {
+min-width:2em;
+float:left;
+}
+div.csl-right-inline {
+margin-left:2em;
+padding-left:1em;
+}
+div.csl-indent {
+margin-left: 2em;
+}
+</style>
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">OmniPhenoR Classical versus Deep-Learning
+Phenotyping</h1>
+
+
+<div id="TOC">
+<ul>
+<li><a href="#purpose" id="toc-purpose">1. Purpose</a></li>
+<li><a href="#frozen-example" id="toc-frozen-example">2. Frozen
+example</a></li>
+<li><a href="#classical-exgotsu-baseline" id="toc-classical-exgotsu-baseline">3. Classical ExG/Otsu
+baseline</a></li>
+<li><a href="#probability-model-comparator" id="toc-probability-model-comparator">4. Probability-model
+comparator</a></li>
+<li><a href="#side-by-side-metric-table" id="toc-side-by-side-metric-table">5. Side-by-side metric table</a></li>
+<li><a href="#compare-the-phenotypic-consequence" id="toc-compare-the-phenotypic-consequence">6. Compare the phenotypic
+consequence</a></li>
+<li><a href="#morphometry-consequence" id="toc-morphometry-consequence">7. Morphometry consequence</a></li>
+<li><a href="#runtime-benchmarking" id="toc-runtime-benchmarking">8.
+Runtime benchmarking</a></li>
+<li><a href="#neural-reference-model" id="toc-neural-reference-model">9.
+Neural reference model</a></li>
+<li><a href="#when-classical-methods-are-attractive" id="toc-when-classical-methods-are-attractive">10. When classical
+methods are attractive</a></li>
+<li><a href="#when-trained-segmentation-becomes-attractive" id="toc-when-trained-segmentation-becomes-attractive">11. When trained
+segmentation becomes attractive</a></li>
+<li><a href="#complexity-has-a-maintenance-cost" id="toc-complexity-has-a-maintenance-cost">12. Complexity has a
+maintenance cost</a></li>
+<li><a href="#benchmark-by-image-scale" id="toc-benchmark-by-image-scale">13. Benchmark by image scale</a></li>
+<li><a href="#compare-stability-not-only-mean-accuracy" id="toc-compare-stability-not-only-mean-accuracy">14. Compare stability,
+not only mean accuracy</a></li>
+<li><a href="#data-requirements-matter" id="toc-data-requirements-matter">15. Data requirements matter</a></li>
+<li><a href="#leakage-can-reverse-apparent-superiority" id="toc-leakage-can-reverse-apparent-superiority">16. Leakage can
+reverse apparent superiority</a></li>
+<li><a href="#uncertainty-adds-another-comparison-dimension" id="toc-uncertainty-adds-another-comparison-dimension">17. Uncertainty
+adds another comparison dimension</a></li>
+<li><a href="#decision-framework" id="toc-decision-framework">18.
+Decision framework</a></li>
+<li><a href="#three-examples" id="toc-three-examples">19. Three
+examples</a>
+<ul>
+<li><a href="#leaf-area-on-white-background" id="toc-leaf-area-on-white-background">19.1 Leaf area on white
+background</a></li>
+<li><a href="#foliar-disease-with-mixed-chlorotic-and-necrotic-symptoms" id="toc-foliar-disease-with-mixed-chlorotic-and-necrotic-symptoms">19.2
+Foliar disease with mixed chlorotic and necrotic symptoms</a></li>
+<li><a href="#uav-canopy-cover-with-residue-and-shadow" id="toc-uav-canopy-cover-with-residue-and-shadow">19.3 UAV canopy cover
+with residue and shadow</a></li>
+</ul></li>
+<li><a href="#reporting-checklist" id="toc-reporting-checklist">20.
+Reporting checklist</a></li>
+<li><a href="#final-perspective" id="toc-final-perspective">21. Final
+perspective</a></li>
+<li><a href="#references" id="toc-references">References</a></li>
+</ul>
+</div>
+
+<div id="purpose" class="section level1">
+<h1>1. Purpose</h1>
+<p>A neural method should not be assumed to outperform a classical
+method simply because it is newer. Controlled imaging, strong color
+contrast, and simple organ geometry can make threshold-based workflows
+highly effective. Complex backgrounds, overlapping tissues, variable
+symptoms, and domain shifts can make trained models worthwhile. The
+correct comparison depends on the final phenotype, validation domain,
+runtime, and maintenance cost.</p>
+<p>OmniPhenoR 0.2.0 provides a common comparison layer so classical and
+model-based masks can be evaluated with the same truth and the same
+phenotype function.</p>
+</div>
+<div id="frozen-example" class="section level1">
+<h1>2. Frozen example</h1>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>img <span class="ot">&lt;-</span> <span class="fu">pheno_data</span>(<span class="st">&quot;leaf_rgb&quot;</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>truth <span class="ot">&lt;-</span> <span class="fu">pheno_data</span>(<span class="st">&quot;leaf_mask&quot;</span>)</span></code></pre></div>
+</div>
+<div id="classical-exgotsu-baseline" class="section level1">
+<h1>3. Classical ExG/Otsu baseline</h1>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>classical <span class="ot">&lt;-</span> <span class="fu">pheno_segment</span>(</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>  img,</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>  <span class="at">index=</span><span class="st">&quot;ExG&quot;</span>,</span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>  <span class="at">threshold=</span><span class="st">&quot;otsu&quot;</span>,</span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>  <span class="at">min_size=</span><span class="dv">50</span></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>)</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="fu">pheno_segmentation_metrics</span>(truth, classical)</span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="co">#&gt; # A tibble: 1 × 13</span></span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="co">#&gt;      tp    tn    fp    fn   iou  dice precision recall specificity    f1</span></span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="co">#&gt;   &lt;int&gt; &lt;int&gt; &lt;int&gt; &lt;int&gt; &lt;dbl&gt; &lt;dbl&gt;     &lt;dbl&gt;  &lt;dbl&gt;       &lt;dbl&gt; &lt;dbl&gt;</span></span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a><span class="co">#&gt; 1  2872  9416     0     0     1     1         1      1           1     1</span></span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="co">#&gt; # ℹ 3 more variables: balanced_accuracy &lt;dbl&gt;, area_bias &lt;dbl&gt;,</span></span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="co">#&gt; #   boundary_disagreement &lt;dbl&gt;</span></span></code></pre></div>
+<p>This is a transparent baseline. Its failure modes can often be
+understood by inspecting the index and threshold.</p>
+</div>
+<div id="probability-model-comparator" class="section level1">
+<h1>4. Probability-model comparator</h1>
+<p>For tutorial purposes, create a probability model from the same
+visible signal. This is not presented as deep learning. It demonstrates
+that any model backend can be compared through the same object.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>probability_model <span class="ot">&lt;-</span> <span class="cf">function</span>(z) {</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>  exg <span class="ot">&lt;-</span> <span class="fu">pheno_rgb_indices</span>(z,<span class="st">&quot;ExG&quot;</span>)[,,<span class="dv">1</span>]</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>  <span class="fu">plogis</span>(<span class="dv">30</span><span class="sc">*</span>(exg<span class="sc">-</span><span class="fu">median</span>(exg)))</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>}</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>model_pred <span class="ot">&lt;-</span> <span class="fu">pheno_segment_dl</span>(</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>  img,</span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>  probability_model,</span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>  <span class="at">classes=</span><span class="fu">c</span>(<span class="st">&quot;background&quot;</span>,<span class="st">&quot;leaf&quot;</span>),</span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a>  <span class="at">qc=</span><span class="cn">FALSE</span></span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a>)</span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="fu">pheno_segmentation_metrics</span>(truth, model_pred)</span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="co">#&gt; # A tibble: 1 × 13</span></span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="co">#&gt;      tp    tn    fp    fn   iou  dice precision recall specificity    f1</span></span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="co">#&gt;   &lt;int&gt; &lt;int&gt; &lt;int&gt; &lt;int&gt; &lt;dbl&gt; &lt;dbl&gt;     &lt;dbl&gt;  &lt;dbl&gt;       &lt;dbl&gt; &lt;dbl&gt;</span></span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="co">#&gt; 1  2872     0  9416     0 0.234 0.379     0.234      1           0 0.379</span></span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a><span class="co">#&gt; # ℹ 3 more variables: balanced_accuracy &lt;dbl&gt;, area_bias &lt;dbl&gt;,</span></span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="co">#&gt; #   boundary_disagreement &lt;dbl&gt;</span></span></code></pre></div>
+</div>
+<div id="side-by-side-metric-table" class="section level1">
+<h1>5. Side-by-side metric table</h1>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">pheno_compare_segmentation</span>(</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>  truth,</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>  <span class="at">ExG_Otsu=</span>classical,</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>  <span class="at">probability_model=</span>model_pred</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>)</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="co">#&gt; # A tibble: 2 × 14</span></span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="co">#&gt;   method     tp    tn    fp    fn   iou  dice precision recall specificity    f1</span></span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;   &lt;int&gt; &lt;int&gt; &lt;int&gt; &lt;int&gt; &lt;dbl&gt; &lt;dbl&gt;     &lt;dbl&gt;  &lt;dbl&gt;       &lt;dbl&gt; &lt;dbl&gt;</span></span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="co">#&gt; 1 ExG_Ot…  2872  9416     0     0 1     1         1          1           1 1    </span></span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="co">#&gt; 2 probab…  2872     0  9416     0 0.234 0.379     0.234      1           0 0.379</span></span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="co">#&gt; # ℹ 3 more variables: balanced_accuracy &lt;dbl&gt;, area_bias &lt;dbl&gt;,</span></span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="co">#&gt; #   boundary_disagreement &lt;dbl&gt;</span></span></code></pre></div>
+<p>IoU and Dice quantify overlap, but precision, recall, specificity,
+area bias, and boundary disagreement reveal different error
+structures.</p>
+</div>
+<div id="compare-the-phenotypic-consequence" class="section level1">
+<h1>6. Compare the phenotypic consequence</h1>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">pheno_compare_segmentation</span>(</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  truth,</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>  <span class="at">ExG_Otsu=</span>classical,</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>  <span class="at">probability_model=</span>model_pred,</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>  <span class="at">phenotype_fun=</span>mean</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>)</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="co">#&gt; # A tibble: 2 × 17</span></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co">#&gt;   method     tp    tn    fp    fn   iou  dice precision recall specificity    f1</span></span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;   &lt;int&gt; &lt;int&gt; &lt;int&gt; &lt;int&gt; &lt;dbl&gt; &lt;dbl&gt;     &lt;dbl&gt;  &lt;dbl&gt;       &lt;dbl&gt; &lt;dbl&gt;</span></span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="co">#&gt; 1 ExG_Ot…  2872  9416     0     0 1     1         1          1           1 1    </span></span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a><span class="co">#&gt; 2 probab…  2872     0  9416     0 0.234 0.379     0.234      1           0 0.379</span></span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a><span class="co">#&gt; # ℹ 6 more variables: balanced_accuracy &lt;dbl&gt;, area_bias &lt;dbl&gt;,</span></span>
+<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a><span class="co">#&gt; #   boundary_disagreement &lt;dbl&gt;, phenotype_estimate &lt;dbl&gt;,</span></span>
+<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a><span class="co">#&gt; #   phenotype_truth &lt;dbl&gt;, phenotype_bias &lt;dbl&gt;</span></span></code></pre></div>
+<p>If the intended trait is canopy cover, <code>mean(mask)</code> is
+directly relevant. For leaf area, use calibrated area. For disease
+severity, compare the derived severity estimate. A segmentation model
+with higher Dice can still be less useful if it creates systematic bias
+in the final trait.</p>
+</div>
+<div id="morphometry-consequence" class="section level1">
+<h1>7. Morphometry consequence</h1>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>truth_shape <span class="ot">&lt;-</span> <span class="fu">pheno_morphology</span>(truth)</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>classic_shape <span class="ot">&lt;-</span> <span class="fu">pheno_morphology</span>(classical)</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>model_shape <span class="ot">&lt;-</span> <span class="fu">pheno_morphology</span>(model_pred<span class="sc">$</span>mask)</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="fu">rbind</span>(</span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>  <span class="at">truth=</span>truth_shape[,<span class="fu">c</span>(<span class="st">&quot;area_px&quot;</span>,<span class="st">&quot;perimeter_px&quot;</span>,<span class="st">&quot;circularity&quot;</span>)],</span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>  <span class="at">classical=</span>classic_shape[,<span class="fu">c</span>(<span class="st">&quot;area_px&quot;</span>,<span class="st">&quot;perimeter_px&quot;</span>,<span class="st">&quot;circularity&quot;</span>)],</span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>  <span class="at">model=</span>model_shape[,<span class="fu">c</span>(<span class="st">&quot;area_px&quot;</span>,<span class="st">&quot;perimeter_px&quot;</span>,<span class="st">&quot;circularity&quot;</span>)]</span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>)</span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a><span class="co">#&gt; # A tibble: 3 × 3</span></span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a><span class="co">#&gt;   area_px perimeter_px circularity</span></span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a><span class="co">#&gt; *   &lt;int&gt;        &lt;int&gt;       &lt;dbl&gt;</span></span>
+<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a><span class="co">#&gt; 1    2872          264       0.518</span></span>
+<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a><span class="co">#&gt; 2    2872          264       0.518</span></span>
+<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a><span class="co">#&gt; 3   12288          448       0.769</span></span></code></pre></div>
+<p>Perimeter and circularity can be more sensitive to small boundary
+errors than area. Method choice should therefore consider the traits
+actually used downstream.</p>
+</div>
+<div id="runtime-benchmarking" class="section level1">
+<h1>8. Runtime benchmarking</h1>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>bm <span class="ot">&lt;-</span> <span class="fu">pheno_benchmark</span>(</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>  img,</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>  <span class="at">methods=</span><span class="fu">list</span>(</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>    <span class="at">classical=</span><span class="cf">function</span>(z) <span class="fu">pheno_segment</span>(z,<span class="st">&quot;ExG&quot;</span>),</span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>    <span class="at">probability=</span><span class="cf">function</span>(z) <span class="fu">pheno_segment_dl</span>(z,probability_model,</span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>      <span class="at">classes=</span><span class="fu">c</span>(<span class="st">&quot;background&quot;</span>,<span class="st">&quot;leaf&quot;</span>),<span class="at">qc=</span><span class="cn">FALSE</span>)</span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>  ),</span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a>  <span class="at">repetitions=</span><span class="dv">2</span>,</span>
+<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a>  <span class="at">device=</span><span class="st">&quot;cpu&quot;</span></span>
+<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a>)</span>
+<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a>bm</span>
+<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a><span class="co">#&gt; # A tibble: 4 × 8</span></span>
+<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a><span class="co">#&gt;   method      repetition elapsed_sec output_mb memory_delta_mb gpu_memory_mb</span></span>
+<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;            &lt;int&gt;       &lt;dbl&gt;     &lt;dbl&gt;           &lt;dbl&gt;         &lt;dbl&gt;</span></span>
+<span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a><span class="co">#&gt; 1 classical            1     0.01000    0.0486           0                NA</span></span>
+<span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a><span class="co">#&gt; 2 classical            2     0.01000    0.0486           0                NA</span></span>
+<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a><span class="co">#&gt; 3 probability          1     0.0500     0.381            0.300            NA</span></span>
+<span id="cb7-18"><a href="#cb7-18" tabindex="-1"></a><span class="co">#&gt; 4 probability          2     0.0400     0.381            0                NA</span></span>
+<span id="cb7-19"><a href="#cb7-19" tabindex="-1"></a><span class="co">#&gt; # ℹ 2 more variables: input_dimensions &lt;chr&gt;, device &lt;chr&gt;</span></span></code></pre></div>
+<p>The benchmark records elapsed time and coarse memory diagnostics. It
+is not a universal performance ranking: hardware, image dimensions,
+model architecture, batch size, and backend versions must accompany any
+serious runtime comparison.</p>
+</div>
+<div id="neural-reference-model" class="section level1">
+<h1>9. Neural reference model</h1>
+<p>A compact U-Net is available when <code>torch</code> is installed
+<span class="citation">(<a href="#ref-Ronneberger2015_UNet">Ronneberger
+et al. 2015</a>)</span>.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>net <span class="ot">&lt;-</span> <span class="fu">pheno_unet</span>(<span class="dv">3</span>,<span class="dv">2</span>,<span class="at">base_channels=</span><span class="dv">8</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="co"># Train on independent grouped data before evaluating.</span></span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>torch_pred <span class="ot">&lt;-</span> <span class="fu">pheno_segment_dl</span>(</span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>  img,</span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>  net,</span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>  <span class="at">classes=</span><span class="fu">c</span>(<span class="st">&quot;background&quot;</span>,<span class="st">&quot;leaf&quot;</span>),</span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a>  <span class="at">device=</span><span class="st">&quot;auto&quot;</span></span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a>)</span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a><span class="fu">pheno_compare_segmentation</span>(</span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a>  truth,</span>
+<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a>  <span class="at">ExG_Otsu=</span>classical,</span>
+<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a>  <span class="at">trained_U_Net=</span>torch_pred,</span>
+<span id="cb8-13"><a href="#cb8-13" tabindex="-1"></a>  <span class="at">phenotype_fun=</span>mean</span>
+<span id="cb8-14"><a href="#cb8-14" tabindex="-1"></a>)</span></code></pre></div>
+<p>An untrained network must never be included as a performance
+comparator.</p>
+</div>
+<div id="when-classical-methods-are-attractive" class="section level1">
+<h1>10. When classical methods are attractive</h1>
+<p>Classical methods are strong candidates when:</p>
+<ul>
+<li>background and plant colors are well separated;</li>
+<li>acquisition is controlled;</li>
+<li>threshold logic is stable across genotypes and dates;</li>
+<li>training annotations are unavailable;</li>
+<li>interpretability and portability are priorities;</li>
+<li>computational resources are limited;</li>
+<li>expected deployment conditions closely match calibration
+conditions.</li>
+</ul>
+<p>RGB index methods also provide interpretable visible-band features.
+Foundational color-index work emphasizes the dependence of segmentation
+on soil, residue, and illumination conditions <span class="citation">(<a href="#ref-Woebbecke1995">Woebbecke et al. 1995</a>)</span>.</p>
+</div>
+<div id="when-trained-segmentation-becomes-attractive" class="section level1">
+<h1>11. When trained segmentation becomes attractive</h1>
+<p>A trained model may add value when:</p>
+<ul>
+<li>foreground/background color distributions overlap;</li>
+<li>complex shadows or residue defeat simple thresholds;</li>
+<li>multiple tissue classes must be separated;</li>
+<li>lesions or organs have informative shape/context beyond color;</li>
+<li>overlapping objects require learned spatial cues;</li>
+<li>enough independent annotated data exist;</li>
+<li>the validation design covers intended deployment conditions.</li>
+</ul>
+</div>
+<div id="complexity-has-a-maintenance-cost" class="section level1">
+<h1>12. Complexity has a maintenance cost</h1>
+<p>A classical formula can often be reconstructed from a manuscript and
+a threshold. A neural model requires weights, class order,
+preprocessing, runtime dependencies, version compatibility, and a
+training/validation record. That extra complexity is justified only when
+it produces scientifically meaningful gains.</p>
+</div>
+<div id="benchmark-by-image-scale" class="section level1">
+<h1>13. Benchmark by image scale</h1>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>small <span class="ot">&lt;-</span> <span class="fu">pheno_data</span>(<span class="st">&quot;leaf_rgb&quot;</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a><span class="fu">pheno_benchmark</span>(</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>  small,</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>  <span class="fu">list</span>(</span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>    <span class="at">exg=</span><span class="cf">function</span>(z) <span class="fu">pheno_rgb_indices</span>(z,<span class="st">&quot;ExG&quot;</span>),</span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>    <span class="at">mask=</span><span class="cf">function</span>(z) <span class="fu">pheno_segment</span>(z,<span class="st">&quot;ExG&quot;</span>)</span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a>  ),</span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a>  <span class="at">repetitions=</span><span class="dv">1</span></span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a>)</span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a><span class="co">#&gt; # A tibble: 2 × 8</span></span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a><span class="co">#&gt;   method repetition elapsed_sec output_mb memory_delta_mb gpu_memory_mb</span></span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;       &lt;int&gt;       &lt;dbl&gt;     &lt;dbl&gt;           &lt;dbl&gt;         &lt;dbl&gt;</span></span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a><span class="co">#&gt; 1 exg             1     0.01000    0.0947          0.1000            NA</span></span>
+<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a><span class="co">#&gt; 2 mask            1     0.01000    0.0486         -0.1000            NA</span></span>
+<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a><span class="co">#&gt; # ℹ 2 more variables: input_dimensions &lt;chr&gt;, device &lt;chr&gt;</span></span></code></pre></div>
+<p>For very large imagery, tile-based execution can change the runtime
+and memory trade-off. Compare methods at image dimensions representative
+of real deployment.</p>
+</div>
+<div id="compare-stability-not-only-mean-accuracy" class="section level1">
+<h1>14. Compare stability, not only mean accuracy</h1>
+<p>A model that achieves high average Dice but fails badly on one
+genotype, disease stage, or environment may be less useful than a
+slightly less accurate but more stable method. Report stratified
+performance across scientifically important groups.</p>
+</div>
+<div id="data-requirements-matter" class="section level1">
+<h1>15. Data requirements matter</h1>
+<p>A threshold baseline can be calibrated from a modest annotated set. A
+neural model may need a much larger and more diverse training
+collection. Augmentation can improve data efficiency <span class="citation">(<a href="#ref-Shorten2019_Augmentation">Shorten and
+Khoshgoftaar 2019</a>)</span>, but it cannot replace missing independent
+biological diversity.</p>
+</div>
+<div id="leakage-can-reverse-apparent-superiority" class="section level1">
+<h1>16. Leakage can reverse apparent superiority</h1>
+<p>Machine-learning comparisons can be strongly distorted by data
+leakage <span class="citation">(<a href="#ref-Kapoor2023_Leakage">Kapoor
+and Narayanan 2023</a>)</span>. A neural model evaluated on images
+related to its training images may appear much better than a classical
+baseline whose performance is assessed on genuinely independent units.
+Both methods must be evaluated on the same clean test population.</p>
+</div>
+<div id="uncertainty-adds-another-comparison-dimension" class="section level1">
+<h1>17. Uncertainty adds another comparison dimension</h1>
+<p>Classical threshold methods have parameter sensitivity, while
+probabilistic models have predictive confidence and calibration. Compare
+uncertainty diagnostics with actual error rather than using them as
+decoration.</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">c</span>(</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>  <span class="at">model_entropy_mean=</span><span class="fu">mean</span>(model_pred<span class="sc">$</span>uncertainty),</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>  <span class="at">threshold=</span>model_pred<span class="sc">$</span>threshold</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>)</span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a><span class="co">#&gt; model_entropy_mean          threshold </span></span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a><span class="co">#&gt;          0.7680574          0.5000000</span></span></code></pre></div>
+</div>
+<div id="decision-framework" class="section level1">
+<h1>18. Decision framework</h1>
+<p>A practical method-selection sequence is:</p>
+<ol style="list-style-type: decimal">
+<li>Establish annotated image truth and phenotype truth.</li>
+<li>Fit or calibrate a transparent classical baseline.</li>
+<li>Identify its systematic failure modes.</li>
+<li>Introduce a trained model only if those failures matter
+scientifically.</li>
+<li>Use group-aware training and independent validation.</li>
+<li>Compare masks, final phenotype error, stability, runtime, and
+reproducibility burden.</li>
+<li>Select the method before final biological inference.</li>
+</ol>
+</div>
+<div id="three-examples" class="section level1">
+<h1>19. Three examples</h1>
+<div id="leaf-area-on-white-background" class="section level2">
+<h2>19.1 Leaf area on white background</h2>
+<p>A classical greenness threshold may be preferable if area bias is
+negligible and masks are stable.</p>
+</div>
+<div id="foliar-disease-with-mixed-chlorotic-and-necrotic-symptoms" class="section level2">
+<h2>19.2 Foliar disease with mixed chlorotic and necrotic symptoms</h2>
+<p>A multiclass trained model may improve lesion delineation, but
+severity error across low and high disease levels should decide its
+usefulness.</p>
+</div>
+<div id="uav-canopy-cover-with-residue-and-shadow" class="section level2">
+<h2>19.3 UAV canopy cover with residue and shadow</h2>
+<p>A model can outperform a fixed threshold if validated across flights,
+plots, growth stages, and illumination. Tiling, spatial leakage, and
+domain shift become central design issues.</p>
+</div>
+</div>
+<div id="reporting-checklist" class="section level1">
+<h1>20. Reporting checklist</h1>
+<p>For each comparator report identical test observations; exact
+classical formulas/thresholds; model architecture and weights hash;
+split grouping; image dimensions; hardware; post-processing; overlap
+metrics; phenotype-level bias/error; stratified results;
+uncertainty/calibration when used; runtime; memory measurement method;
+and any failures or excluded images.</p>
+</div>
+<div id="final-perspective" class="section level1">
+<h1>21. Final perspective</h1>
+<p>The question is not whether deep learning is more modern. The
+question is which validated method produces the most defensible
+phenotype for the intended biological domain at an acceptable
+computational and reproducibility cost.</p>
+</div>
+<div id="references" class="section level1 unnumbered">
+<h1 class="unnumbered">References</h1>
+<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="ref-Kapoor2023_Leakage" class="csl-entry">
+Kapoor, Sayash, and Arvind Narayanan. 2023. <span>“Leakage and the
+Reproducibility Crisis in Machine-Learning-Based Science.”</span>
+<em>Patterns</em> 4 (9): 100804. <a href="https://doi.org/10.1016/j.patter.2023.100804">https://doi.org/10.1016/j.patter.2023.100804</a>.
+</div>
+<div id="ref-Ronneberger2015_UNet" class="csl-entry">
+Ronneberger, Olaf, Philipp Fischer, and Thomas Brox. 2015.
+<span>“<span>U-Net</span>: Convolutional Networks for Biomedical Image
+Segmentation.”</span> <em>Medical Image Computing and Computer-Assisted
+Intervention – MICCAI 2015</em>, Lecture notes in computer science, vol.
+9351: 234–41. <a href="https://doi.org/10.1007/978-3-319-24574-4_28">https://doi.org/10.1007/978-3-319-24574-4_28</a>.
+</div>
+<div id="ref-Shorten2019_Augmentation" class="csl-entry">
+Shorten, Connor, and Taghi M. Khoshgoftaar. 2019. <span>“A Survey on
+Image Data Augmentation for Deep Learning.”</span> <em>Journal of Big
+Data</em> 6 (1): 60. <a href="https://doi.org/10.1186/s40537-019-0197-0">https://doi.org/10.1186/s40537-019-0197-0</a>.
+</div>
+<div id="ref-Woebbecke1995" class="csl-entry">
+Woebbecke, D. M., G. E. Meyer, K. Von Bargen, and D. A. Mortensen. 1995.
+<span>“Color Indices for Weed Identification Under Various Soil,
+Residue, and Lighting Conditions.”</span> <em>Transactions of the
+ASAE</em> 38 (1): 259–69. <a href="https://doi.org/10.13031/2013.27838">https://doi.org/10.13031/2013.27838</a>.
+</div>
+</div>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

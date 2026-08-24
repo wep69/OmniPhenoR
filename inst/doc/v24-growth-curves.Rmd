@@ -1,0 +1,210 @@
+---
+title: "OmniPhenoR Growth Curves: Models, Rates, and Dynamic Plant Traits"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
+bibliography: references.bib
+link-citations: true
+vignette: >
+  %\VignetteIndexEntry{OmniPhenoR Growth Curves: Models, Rates, and Dynamic Plant Traits}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse=TRUE, comment="#>", fig.width=7, fig.height=5)
+```
+
+
+## Purpose
+
+Growth curves compress repeated measurements into biologically interpretable dynamic traits. Nonlinear plant growth models are useful because final size, timing, and growth rate can respond differently to treatment or genotype. Paine et al. provide a practical framework for fitting nonlinear growth functions and calculating absolute and relative growth rates [@Paine2012_Growth], while the Richards family supplies a flexible empirical growth form [@Richards1959_Growth].
+
+![](assets/growth-curves.png)
+
+## 1. Start with one biological trajectory
+
+```{r one-plant}
+d <- subset(pheno_data("growth_series"),
+            plant_id == "P01" & trait == "leaf_area")
+d
+```
+
+The first diagnostic is the raw trajectory. A nonlinear curve should not be selected merely because it has more parameters.
+
+## 2. Logistic growth
+
+```{r logistic}
+g_log <- pheno_growth(
+  d,
+  time = "day",
+  value = "value",
+  model = "logistic"
+)
+g_log
+pheno_growth_traits(g_log)
+```
+
+The derived table includes minimum, maximum, AUC, maximum numerical growth rate, time of maximum growth, and threshold-crossing times such as `t25`, `t50`, and `t75`.
+
+## 3. Gompertz growth
+
+```{r gompertz}
+g_gom <- pheno_growth(
+  d,
+  "day",
+  "value",
+  model = "gompertz"
+)
+pheno_growth_traits(g_gom)
+```
+
+Logistic and Gompertz curves differ in symmetry around their inflection region. A model should be justified by the observed trajectory and diagnostics rather than chosen after inspecting treatment significance.
+
+## 4. Richards growth
+
+```{r richards}
+g_rich <- pheno_growth(
+  d,
+  "day",
+  "value",
+  model = "richards"
+)
+g_rich
+```
+
+Richards' additional shape parameter increases flexibility but can also make fitting less stable. If the fit fails, the returned object records failure instead of fabricating a result.
+
+## 5. Spline as a descriptive alternative
+
+```{r spline}
+g_sp <- pheno_growth(d, "day", "value", model = "spline")
+pheno_growth_traits(g_sp, grid_points = 301)
+```
+
+A spline is useful when the goal is a smooth empirical trajectory rather than interpretation of a particular nonlinear equation. It can also be valuable for derivative-based summaries.
+
+## 6. Fit multiple plants independently
+
+Dynamic traits should generally be estimated at the biological-subject level before treatment-level inference.
+
+```{r grouped}
+leaf <- subset(pheno_data("growth_series"), trait == "leaf_area")
+g_all <- pheno_growth(
+  leaf,
+  "day",
+  "value",
+  model = "spline",
+  group = "plant_id"
+)
+traits <- pheno_growth_traits(g_all)
+traits
+```
+
+Joining `traits` back to the plant-level design creates a statistically appropriate table for treatment comparisons.
+
+## 7. Absolute growth rate
+
+```{r agr}
+agr <- pheno_agr(d, "day", "value")
+agr
+```
+
+AGR is the change in phenotype per unit time. It depends on the measurement scale. A plant with a larger absolute leaf area can have a larger AGR without having a larger proportional growth rate.
+
+## 8. Relative growth rate
+
+```{r rgr}
+rgr <- pheno_rgr(d, "day", "value")
+rgr
+```
+
+RGR is calculated from changes in the logarithm of positive trait values. It should not be used indiscriminately for traits that can legitimately be zero or negative.
+
+## 9. AUC as an integrative dynamic trait
+
+```{r auc}
+pheno_auc(d, "day", "value")
+pheno_auc(d, "day", "value", standardized = TRUE)
+pheno_auc(d, "day", "value", from = 7, to = 21)
+```
+
+Total AUC captures cumulative exposure to a phenotype. Standardized AUC divides by duration, making studies with the same biological interpretation but slightly different observation windows easier to compare.
+
+## 10. Derivative-based timing
+
+```{r derivative}
+d1 <- pheno_derivative(d, "day", "value", smooth = "spline")
+d1
+```
+
+The maximum first derivative is an empirical estimate of maximum growth velocity. A second derivative can identify acceleration/deceleration patterns, but derivative estimates are especially sensitive to noise and acquisition frequency.
+
+## 11. Compare treatment trajectories without pseudo-replication
+
+```{r compare-curves}
+summary_by_plant <- pheno_curve_compare(
+  leaf,
+  response = "value",
+  time = "day",
+  treatment = "treatment",
+  subject = "plant_id"
+)
+summary_by_plant
+```
+
+This produces one set of dynamic summaries per plant. Treatment comparisons should then use the actual experimental structure rather than the image count as the sample size.
+
+## 12. Model diagnostics
+
+```{r diagnostics}
+pheno_model_diagnostics(g_log)
+```
+
+For nonlinear models, inspect convergence and sensitivity to starting values. For spline/GAM models, inspect effective flexibility and whether biologically relevant transitions are preserved.
+
+## Common mistakes
+
+1. Fitting a treatment-level mean curve and treating its parameters as replicated estimates.
+2. Selecting the nonlinear model that gives the smallest p-value downstream.
+3. Comparing parameters from different model families as if they had identical biological meanings.
+4. Ignoring the acquisition window when interpreting maximum growth rate.
+5. Reporting `t50` without stating what the 50% threshold is relative to.
+
+## Final perspective
+
+Growth analysis is most useful when the workflow separates **curve description**, **subject-level dynamic trait extraction**, and **treatment-level inference**. OmniPhenoR keeps these stages explicit and auditable.
+
+
+## Model choice is part of the phenotype definition
+
+A growth parameter is not independent of the curve used to define it. Logistic, Gompertz and Richards models can produce different estimates of asymptote, inflection time and maximum rate when the observed window does not contain both early growth and the plateau. For that reason, `pheno_growth()` returns the fitted object and status rather than only a compact table of derived traits.
+
+A useful analysis sequence is to first fit a transparent flexible curve and then compare biologically interpretable nonlinear alternatives only when the sampling window supports them. A failed nonlinear fit is informative: it can indicate insufficient temporal coverage, poor starting values, a trajectory inconsistent with the assumed family, or a genuine non-monotonic response.
+
+```{r v24-worked-comparison}
+d <- subset(pheno_data("growth_series"), plant_id == "P01" & trait == "leaf_area")
+f_lin <- pheno_growth(d, "day", "value", model = "linear")
+f_quad <- pheno_growth(d, "day", "value", model = "quadratic")
+f_spl <- pheno_growth(d, "day", "value", model = "spline")
+rbind(
+  linear = pheno_growth_traits(f_lin)[1, c("auc", "max_growth_rate", "time_max_growth")],
+  quadratic = pheno_growth_traits(f_quad)[1, c("auc", "max_growth_rate", "time_max_growth")],
+  spline = pheno_growth_traits(f_spl)[1, c("auc", "max_growth_rate", "time_max_growth")]
+)
+```
+
+The purpose of this comparison is sensitivity analysis, not automatic selection of whichever model gives the most favorable treatment result.
+
+## Common interpretation errors
+
+- Calling the fitted asymptote a physiological maximum when the experiment ended before a plateau was observed.
+- Reporting `t50` without defining the lower and upper fitted states used to construct the 50% threshold.
+- Comparing RGR and AGR as if they were expressed on the same scale.
+- Estimating maximum derivative from a curve with too few dates to resolve the peak.
+- Ignoring the experimental unit after deriving one or more growth traits per plant.
+
+## Reporting checklist
+
+Report the time scale, acquisition interval, model family, convergence status, smoothing choices, model comparison criterion if any, definition of derived thresholds, uncertainty method, and whether the observed window covered the estimated asymptote. Retain the original plant-level trajectories alongside the derived-trait table.

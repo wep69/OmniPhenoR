@@ -1,0 +1,169 @@
+---
+title: "OmniPhenoR Functional Data Analysis: Treating Plant Trajectories as Phenotypes"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
+bibliography: references.bib
+link-citations: true
+vignette: >
+  %\VignetteIndexEntry{OmniPhenoR Functional Data Analysis: Treating Plant Trajectories as Phenotypes}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse=TRUE, comment="#>", fig.width=7, fig.height=5)
+library(OmniPhenoR)
+```
+
+
+## Purpose
+
+Functional data analysis (FDA) treats each complete trajectory as an object rather than treating each time point as an unrelated variable. This is useful for growth, disease, senescence, canopy cover, and stress-recovery phenotypes. Ramsay and Silverman provide the broad functional-data framework [@Ramsay2005_FDA], and Yao, Müller, and Wang developed functional PCA methods for sparse irregular longitudinal data [@Yao2005_FPCA]. OmniPhenoR 0.4.0 provides a lightweight R-first functional representation and FPCA entry point.
+
+![](assets/fpca-trajectories.png)
+
+## 1. Build a common functional grid
+
+```{r functional}
+d <- subset(pheno_data("growth_series"), trait == "leaf_area")
+f <- pheno_functional(
+  d,
+  id = "plant_id",
+  time = "day",
+  value = "value"
+)
+f
+```
+
+Rows are plants and columns are times. This representation makes the statistical unit explicit.
+
+## 2. Use a denser grid when interpolation is defensible
+
+```{r dense-grid}
+f_dense <- pheno_functional(
+  d,
+  "plant_id",
+  "day",
+  "value",
+  grid = seq(0, 28, by = 2),
+  method = "linear"
+)
+dim(f_dense$matrix)
+```
+
+A denser grid does not create additional biological information. It creates a smoother numerical representation of the observed trajectories.
+
+## 3. Nearest alignment when interpolation is questionable
+
+```{r nearest}
+f_near <- pheno_functional(
+  d,
+  "plant_id",
+  "day",
+  "value",
+  grid = seq(0, 28, by = 4),
+  method = "nearest"
+)
+```
+
+This may be preferable for stage-like phenotypes or when linear interpolation between sparse observations has no meaningful interpretation.
+
+## 4. Functional PCA
+
+```{r fpca}
+fp <- pheno_fpca(f, ncomp = 3)
+fp$explained
+head(fp$scores)
+```
+
+FPCA scores can become derived phenotypes. A first component may capture overall size, while subsequent components may capture timing or curvature. Interpretation must be based on the loadings/trajectory perturbations rather than assumed from component number.
+
+## 5. Treatment interpretation through scores
+
+```{r score-join}
+scores <- as.data.frame(fp$scores)
+design <- unique(d[c("plant_id", "treatment", "block")])
+score_design <- merge(scores, design, by.x = "id", by.y = "plant_id")
+score_design
+```
+
+Statistical tests of FPCA scores should use the original experimental design. PCA does not make repeated plants independent or remove blocking.
+
+## 6. Trajectory clustering
+
+```{r cluster}
+clusters <- pheno_trajectory_cluster(
+  f,
+  centers = 3,
+  representation = "fpca",
+  ncomp = 2,
+  seed = 123
+)
+clusters
+```
+
+Clusters are descriptive patterns, not automatically biological classes. Stability across seeds, acquisition subsets, and environments should be evaluated before attaching biological labels.
+
+## 7. Multitrait trajectories
+
+OmniPhenoR keeps traits in long form before functional transformation. For example, leaf area and green fraction should usually be represented separately first, because they have different units and biological meanings.
+
+```{r two-traits}
+all_d <- pheno_data("growth_series")
+area_fun <- pheno_functional(subset(all_d, trait=="leaf_area"),
+                             "plant_id","day","value")
+green_fun <- pheno_functional(subset(all_d, trait=="green_fraction"),
+                              "plant_id","day","value")
+```
+
+Scores from the two functional analyses can then be combined at the plant level if a multivariate analysis is desired.
+
+## 8. Derivatives as functional traits
+
+```{r derivatives}
+p1 <- subset(d, plant_id == "P01")
+dv <- pheno_derivative(p1, "day", "value", smooth = "spline")
+dv
+```
+
+The derivative curve can capture growth velocity. Second derivatives can capture acceleration, but they are highly sensitive to noise and smoothing.
+
+## 9. Sparse sampling and sensitivity
+
+```{r sampling}
+pheno_sampling_sensitivity(
+  d,
+  time = "day",
+  value = "value",
+  subject = "plant_id",
+  every = c(2,3),
+  metric = "auc"
+)
+```
+
+If FPCA patterns change dramatically after removing one acquisition, the functional phenotype may be less stable than the smooth plot suggests.
+
+## 10. FDA versus nonlinear growth models
+
+A nonlinear growth model estimates a small set of equation-specific parameters. FDA makes fewer assumptions about curve shape and focuses on variation among complete functions. These are complementary approaches.
+
+Use nonlinear models when the model parameters themselves have clear scientific meaning and fits are adequate. Use FDA when trajectory shape is the phenotype and a fixed parametric equation would be unnecessarily restrictive.
+
+## Reporting checklist
+
+Report grid definition, interpolation/smoothing, missing-data strategy, scaling, number of components, variance explained, how component scores were interpreted, cluster algorithm if used, experimental-unit analysis of scores, and sensitivity to time-grid choices.
+
+## Final perspective
+
+Functional analysis shifts the question from “at which date are treatments different?” to “how do complete biological trajectories differ?” OmniPhenoR provides this representation while preserving the original subject identity and raw observations.
+
+
+## Extended worked interpretation
+
+Functional PCA is especially useful when individual trajectories differ in coordinated ways that are difficult to summarize with one nonlinear parameter. For example, one component may represent overall canopy size while another separates early from late expansion. Such patterns should be interpreted from the eigenfunctions and reconstructed trajectories, not from component names alone.
+
+Before clustering, inspect whether FPCA scores are dominated by treatment means, acquisition gaps or scale differences among traits. If several traits are combined, their units can dominate Euclidean distances unless an explicit scaling decision is made. OmniPhenoR keeps the first 0.4.0 functional layer intentionally transparent rather than hiding these choices behind a large automatic pipeline.
+
+A practical sensitivity analysis is to repeat FPCA after modestly thinning the time grid. If the leading temporal patterns change completely, the apparent functional structure may be driven more by interpolation than by measured plant dynamics.

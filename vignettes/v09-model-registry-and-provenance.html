@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>OmniPhenoR Model Registry, Serialization, and Provenance</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+<style type="text/css">
+
+div.csl-bib-body { }
+div.csl-entry {
+clear: both;
+}
+.hanging div.csl-entry {
+margin-left:2em;
+text-indent:-2em;
+}
+div.csl-left-margin {
+min-width:2em;
+float:left;
+}
+div.csl-right-inline {
+margin-left:2em;
+padding-left:1em;
+}
+div.csl-indent {
+margin-left: 2em;
+}
+</style>
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">OmniPhenoR Model Registry, Serialization,
+and Provenance</h1>
+
+
+<div id="TOC">
+<ul>
+<li><a href="#purpose" id="toc-purpose">1. Purpose</a></li>
+<li><a href="#register-a-semantic-segmentation-model" id="toc-register-a-semantic-segmentation-model">2. Register a
+semantic-segmentation model</a></li>
+<li><a href="#inspect-the-registry" id="toc-inspect-the-registry">3.
+Inspect the registry</a></li>
+<li><a href="#classification-record" id="toc-classification-record">4.
+Classification record</a></li>
+<li><a href="#weights-hashes" id="toc-weights-hashes">5. Weights
+hashes</a></li>
+<li><a href="#save-a-lightweight-record" id="toc-save-a-lightweight-record">6. Save a lightweight record</a></li>
+<li><a href="#save-an-in-memory-model" id="toc-save-an-in-memory-model">7. Save an in-memory model</a></li>
+<li><a href="#provenance-fields" id="toc-provenance-fields">8.
+Provenance fields</a></li>
+<li><a href="#model-info-sheets-and-leakage" id="toc-model-info-sheets-and-leakage">9. Model info sheets and
+leakage</a></li>
+<li><a href="#model-prediction-through-an-identifier" id="toc-model-prediction-through-an-identifier">10. Model prediction
+through an identifier</a></li>
+<li><a href="#versioning-strategy" id="toc-versioning-strategy">11.
+Versioning strategy</a></li>
+<li><a href="#training-provenance" id="toc-training-provenance">12.
+Training provenance</a></li>
+<li><a href="#audit-the-broader-workflow" id="toc-audit-the-broader-workflow">13. Audit the broader
+workflow</a></li>
+<li><a href="#model-cards-versus-scientific-records" id="toc-model-cards-versus-scientific-records">14. Model cards versus
+scientific records</a></li>
+<li><a href="#three-examples-of-provenance-failure" id="toc-three-examples-of-provenance-failure">15. Three examples of
+provenance failure</a>
+<ul>
+<li><a href="#same-file-name-different-bytes" id="toc-same-file-name-different-bytes">15.1 Same file name, different
+bytes</a></li>
+<li><a href="#same-weights-different-class-order" id="toc-same-weights-different-class-order">15.2 Same weights, different
+class order</a></li>
+<li><a href="#same-model-different-normalization" id="toc-same-model-different-normalization">15.3 Same model, different
+normalization</a></li>
+</ul></li>
+<li><a href="#release-checklist-for-a-model" id="toc-release-checklist-for-a-model">16. Release checklist for a
+model</a></li>
+<li><a href="#final-perspective" id="toc-final-perspective">17. Final
+perspective</a></li>
+<li><a href="#references" id="toc-references">References</a></li>
+</ul>
+</div>
+
+<div id="purpose" class="section level1">
+<h1>1. Purpose</h1>
+<p>A scientific model is more than architecture plus weights.
+Reproducing an image prediction requires the class order, preprocessing,
+input size, training population, split rule, seed, software engine,
+model version, and often the exact weights file. OmniPhenoR 0.2.0
+formalizes that information through an in-session registry and
+serializable model records.</p>
+</div>
+<div id="register-a-semantic-segmentation-model" class="section level1">
+<h1>2. Register a semantic-segmentation model</h1>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>seg <span class="ot">&lt;-</span> <span class="fu">pheno_model_register</span>(</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>  <span class="at">model_id=</span><span class="st">&quot;maize_canopy_unet_v1&quot;</span>,</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>  <span class="at">task=</span><span class="st">&quot;semantic_segmentation&quot;</span>,</span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>  <span class="at">architecture=</span><span class="st">&quot;unet_small&quot;</span>,</span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>  <span class="at">classes=</span><span class="fu">c</span>(<span class="st">&quot;soil&quot;</span>, <span class="st">&quot;vegetation&quot;</span>),</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>  <span class="at">input_size=</span><span class="fu">c</span>(<span class="dv">512</span>,<span class="dv">512</span>),</span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>  <span class="at">normalization=</span><span class="fu">list</span>(<span class="at">scale=</span><span class="st">&quot;unit_rgb&quot;</span>),</span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>  <span class="at">training_dataset=</span><span class="st">&quot;2026 teaching metadata example&quot;</span>,</span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a>  <span class="at">engine=</span><span class="st">&quot;torch&quot;</span>,</span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>  <span class="at">seed=</span><span class="dv">901</span>,</span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a>  <span class="at">device=</span><span class="st">&quot;cpu&quot;</span>,</span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a>  <span class="at">loss=</span><span class="st">&quot;cross_entropy&quot;</span>,</span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a>  <span class="at">optimizer=</span><span class="st">&quot;Adam&quot;</span>,</span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a>  <span class="at">augmentation=</span><span class="fu">list</span>(<span class="at">operations=</span><span class="fu">c</span>(<span class="st">&quot;flip_h&quot;</span>,<span class="st">&quot;rotate90&quot;</span>)),</span>
+<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a>  <span class="at">validation_metrics=</span><span class="fu">list</span>(<span class="at">dice=</span>.<span class="dv">91</span>, <span class="at">iou=</span>.<span class="dv">84</span>),</span>
+<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a>  <span class="at">license=</span><span class="st">&quot;example only&quot;</span>,</span>
+<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a>  <span class="at">citation=</span><span class="st">&quot;example only&quot;</span>,</span>
+<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a>  <span class="at">provenance=</span><span class="fu">list</span>(<span class="at">split_by=</span><span class="st">&quot;plot_id&quot;</span>, <span class="at">external_test=</span><span class="st">&quot;field_B&quot;</span>),</span>
+<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a>  <span class="at">overwrite=</span><span class="cn">TRUE</span></span>
+<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a>)</span>
+<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a>seg</span>
+<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a><span class="co">#&gt; &lt;pheno_model_record&gt; maize_canopy_unet_v1 </span></span>
+<span id="cb1-23"><a href="#cb1-23" tabindex="-1"></a><span class="co">#&gt;   task: semantic_segmentation </span></span>
+<span id="cb1-24"><a href="#cb1-24" tabindex="-1"></a><span class="co">#&gt;   architecture: unet_small </span></span>
+<span id="cb1-25"><a href="#cb1-25" tabindex="-1"></a><span class="co">#&gt;   engine: torch  0.17.0 </span></span>
+<span id="cb1-26"><a href="#cb1-26" tabindex="-1"></a><span class="co">#&gt;   classes: soil, vegetation</span></span></code></pre></div>
+</div>
+<div id="inspect-the-registry" class="section level1">
+<h1>3. Inspect the registry</h1>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">pheno_model_registry</span>()</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="co">#&gt; # A tibble: 3 × 6</span></span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="co">#&gt;   model_id               task    architecture engine engine_version weights_hash</span></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;                  &lt;chr&gt;   &lt;chr&gt;        &lt;chr&gt;  &lt;chr&gt;          &lt;chr&gt;       </span></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="co">#&gt; 1 classifier_teaching_v1 classi… cnn_small    torch  0.17.0         &lt;NA&gt;        </span></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="co">#&gt; 2 maize_canopy_unet_v1   semant… unet_small   torch  0.17.0         &lt;NA&gt;        </span></span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="co">#&gt; 3 soybean_leaf_demo_v1   semant… unet_small   torch  0.17.0         &lt;NA&gt;</span></span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="fu">pheno_model_registry</span>(<span class="st">&quot;segment&quot;</span>)</span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="co">#&gt; # A tibble: 2 × 6</span></span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="co">#&gt;   model_id             task      architecture engine engine_version weights_hash</span></span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;                &lt;chr&gt;     &lt;chr&gt;        &lt;chr&gt;  &lt;chr&gt;          &lt;chr&gt;       </span></span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="co">#&gt; 1 maize_canopy_unet_v1 semantic… unet_small   torch  0.17.0         &lt;NA&gt;        </span></span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="co">#&gt; 2 soybean_leaf_demo_v1 semantic… unet_small   torch  0.17.0         &lt;NA&gt;</span></span>
+<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a><span class="fu">pheno_model_info</span>(<span class="st">&quot;maize_canopy_unet_v1&quot;</span>)</span>
+<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a><span class="co">#&gt; &lt;pheno_model_record&gt; maize_canopy_unet_v1 </span></span>
+<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a><span class="co">#&gt;   task: semantic_segmentation </span></span>
+<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a><span class="co">#&gt;   architecture: unet_small </span></span>
+<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a><span class="co">#&gt;   engine: torch  0.17.0 </span></span>
+<span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a><span class="co">#&gt;   classes: soil, vegetation</span></span></code></pre></div>
+<p>The registry is session-local by design. Permanent records should be
+saved with the study archive or reconstructed from versioned metadata
+files.</p>
+</div>
+<div id="classification-record" class="section level1">
+<h1>4. Classification record</h1>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">pheno_model_register</span>(</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>  <span class="st">&quot;bean_symptom_cnn_v2&quot;</span>,</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>  <span class="at">task=</span><span class="st">&quot;classification&quot;</span>,</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>  <span class="at">architecture=</span><span class="st">&quot;cnn_small&quot;</span>,</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>  <span class="at">classes=</span><span class="fu">c</span>(<span class="st">&quot;healthy&quot;</span>, <span class="st">&quot;chlorotic&quot;</span>, <span class="st">&quot;necrotic&quot;</span>),</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>  <span class="at">input_size=</span><span class="fu">c</span>(<span class="dv">256</span>,<span class="dv">256</span>),</span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>  <span class="at">engine=</span><span class="st">&quot;torch&quot;</span>,</span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>  <span class="at">seed=</span><span class="dv">902</span>,</span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a>  <span class="at">loss=</span><span class="st">&quot;cross_entropy&quot;</span>,</span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a>  <span class="at">optimizer=</span><span class="st">&quot;Adam&quot;</span>,</span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a>  <span class="at">provenance=</span><span class="fu">list</span>(<span class="at">split_by=</span><span class="st">&quot;plant_id&quot;</span>),</span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a>  <span class="at">overwrite=</span><span class="cn">TRUE</span></span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a>)</span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="fu">pheno_model_registry</span>(<span class="st">&quot;class&quot;</span>)</span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="co">#&gt; # A tibble: 2 × 6</span></span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a><span class="co">#&gt;   model_id               task    architecture engine engine_version weights_hash</span></span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;                  &lt;chr&gt;   &lt;chr&gt;        &lt;chr&gt;  &lt;chr&gt;          &lt;chr&gt;       </span></span>
+<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a><span class="co">#&gt; 1 bean_symptom_cnn_v2    classi… cnn_small    torch  0.17.0         &lt;NA&gt;        </span></span>
+<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a><span class="co">#&gt; 2 classifier_teaching_v1 classi… cnn_small    torch  0.17.0         &lt;NA&gt;</span></span></code></pre></div>
+</div>
+<div id="weights-hashes" class="section level1">
+<h1>5. Weights hashes</h1>
+<p>When <code>weights_path</code> points to an existing file,
+<code>pheno_model_register()</code> stores a SHA-256 hash. The hash
+identifies the exact bytes, not merely a file name.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext=</span><span class="st">&quot;.bin&quot;</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="fu">writeBin</span>(<span class="fu">as.raw</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">20</span>), f)</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>with_hash <span class="ot">&lt;-</span> <span class="fu">pheno_model_register</span>(</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>  <span class="st">&quot;hash_demo&quot;</span>,</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>  <span class="at">task=</span><span class="st">&quot;classification&quot;</span>,</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>  <span class="at">architecture=</span><span class="st">&quot;external&quot;</span>,</span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>  <span class="at">classes=</span><span class="fu">c</span>(<span class="st">&quot;A&quot;</span>,<span class="st">&quot;B&quot;</span>),</span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>  <span class="at">weights_path=</span>f,</span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a>  <span class="at">provenance=</span><span class="fu">list</span>(<span class="at">note=</span><span class="st">&quot;synthetic bytes for documentation&quot;</span>),</span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a>  <span class="at">overwrite=</span><span class="cn">TRUE</span></span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a>)</span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a>with_hash<span class="sc">$</span>weights_hash</span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a><span class="co">#&gt; [1] &quot;e12f08743344c0eab7afaa22bb71e2725f7e13dece6ac2d23711054ee787b6c2&quot;</span></span>
+<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a><span class="fu">unlink</span>(f)</span></code></pre></div>
+<p>Changing a weights file invalidates its old hash. A release
+manuscript or supplementary record should therefore report the hash of
+the distributed weights, not a hash generated before final training.</p>
+</div>
+<div id="save-a-lightweight-record" class="section level1">
+<h1>6. Save a lightweight record</h1>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext=</span><span class="st">&quot;.rds&quot;</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="fu">pheno_model_save</span>(seg, f, <span class="at">include_model=</span><span class="cn">FALSE</span>)</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>loaded <span class="ot">&lt;-</span> <span class="fu">pheno_model_load</span>(f, <span class="at">register=</span><span class="cn">FALSE</span>)</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>loaded</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="co">#&gt; &lt;pheno_model_record&gt; maize_canopy_unet_v1 </span></span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="co">#&gt;   task: semantic_segmentation </span></span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="co">#&gt;   architecture: unet_small </span></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co">#&gt;   engine: torch  0.17.0 </span></span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="co">#&gt;   classes: soil, vegetation</span></span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="fu">unlink</span>(f)</span></code></pre></div>
+<p>Metadata-only records are useful for reports, registries, and
+archives where the actual weights are stored separately.</p>
+</div>
+<div id="save-an-in-memory-model" class="section level1">
+<h1>7. Save an in-memory model</h1>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>net <span class="ot">&lt;-</span> <span class="fu">pheno_unet</span>(<span class="dv">3</span>,<span class="dv">2</span>,<span class="at">base_channels=</span><span class="dv">8</span>)</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>rec <span class="ot">&lt;-</span> <span class="fu">pheno_model_register</span>(</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>  <span class="st">&quot;leaf_unet_live&quot;</span>,</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>  <span class="st">&quot;semantic_segmentation&quot;</span>,</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>  <span class="st">&quot;unet_small&quot;</span>,</span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>  <span class="at">classes=</span><span class="fu">c</span>(<span class="st">&quot;background&quot;</span>,<span class="st">&quot;leaf&quot;</span>),</span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>  <span class="at">engine=</span><span class="st">&quot;torch&quot;</span>,</span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>  <span class="at">model=</span>net,</span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>  <span class="at">overwrite=</span><span class="cn">TRUE</span></span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a>)</span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a><span class="fu">pheno_model_save</span>(rec, <span class="st">&quot;leaf_unet_live.rds&quot;</span>, <span class="at">include_model=</span><span class="cn">TRUE</span>)</span></code></pre></div>
+<p>Long-term neural-weight storage can be engine-specific. The
+scientific archive should therefore include both a model metadata record
+and the engine-native or RDS model artifact used for inference.</p>
+</div>
+<div id="provenance-fields" class="section level1">
+<h1>8. Provenance fields</h1>
+<p>The model record can preserve:</p>
+<ul>
+<li><code>model_id</code></li>
+<li>task and architecture</li>
+<li>class order</li>
+<li>input size and normalization</li>
+<li>training dataset description and date</li>
+<li>engine and version</li>
+<li>weights hash</li>
+<li>seed and device</li>
+<li>loss and optimizer</li>
+<li>augmentation policy</li>
+<li>validation metrics</li>
+<li>license and citation</li>
+<li>additional named provenance</li>
+</ul>
+<p>This information is intentionally redundant with a good Methods
+section. Redundancy is useful because the model object can outlive the
+manuscript.</p>
+</div>
+<div id="model-info-sheets-and-leakage" class="section level1">
+<h1>9. Model info sheets and leakage</h1>
+<p>Kapoor and Narayanan emphasize that leakage mitigation requires
+explicit justification of model-development decisions <span class="citation">(<a href="#ref-Kapoor2023_Leakage">Kapoor and Narayanan
+2023</a>)</span>. A registry cannot prove absence of leakage, but it can
+make fields such as <code>split_by</code>, training population, and
+validation set explicit.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>seg<span class="sc">$</span>provenance</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="co">#&gt; $split_by</span></span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="co">#&gt; [1] &quot;plot_id&quot;</span></span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a><span class="co">#&gt; $external_test</span></span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a><span class="co">#&gt; [1] &quot;field_B&quot;</span></span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a><span class="co">#&gt; $registered</span></span>
+<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a><span class="co">#&gt; [1] &quot;2026-08-24 01:48:06 UTC&quot;</span></span>
+<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a><span class="co">#&gt; $OmniPhenoR</span></span>
+<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a><span class="co">#&gt; [1] &quot;0.2.0&quot;</span></span>
+<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a>seg<span class="sc">$</span>validation_metrics</span>
+<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a><span class="co">#&gt; $dice</span></span>
+<span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a><span class="co">#&gt; [1] 0.91</span></span>
+<span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a><span class="co">#&gt; $iou</span></span>
+<span id="cb7-18"><a href="#cb7-18" tabindex="-1"></a><span class="co">#&gt; [1] 0.84</span></span></code></pre></div>
+</div>
+<div id="model-prediction-through-an-identifier" class="section level1">
+<h1>10. Model prediction through an identifier</h1>
+<p>A record can store a function or an R <code>torch</code> module
+during a session.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">pheno_model_register</span>(</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>  <span class="st">&quot;function_leaf_v1&quot;</span>,</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>  <span class="at">task=</span><span class="st">&quot;semantic_segmentation&quot;</span>,</span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>  <span class="at">architecture=</span><span class="st">&quot;function_adapter&quot;</span>,</span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>  <span class="at">classes=</span><span class="fu">c</span>(<span class="st">&quot;background&quot;</span>,<span class="st">&quot;leaf&quot;</span>),</span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>  <span class="at">engine=</span><span class="st">&quot;native&quot;</span>,</span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a>  <span class="at">model=</span><span class="cf">function</span>(z) <span class="fu">matrix</span>(.<span class="dv">9</span>, <span class="fu">dim</span>(z)[<span class="dv">1</span>], <span class="fu">dim</span>(z)[<span class="dv">2</span>]),</span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a>  <span class="at">provenance=</span><span class="fu">list</span>(<span class="at">purpose=</span><span class="st">&quot;API demonstration&quot;</span>),</span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a>  <span class="at">overwrite=</span><span class="cn">TRUE</span></span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a>)</span>
+<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a></span>
+<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="fu">pheno_predict</span>(</span>
+<span id="cb8-13"><a href="#cb8-13" tabindex="-1"></a>  <span class="fu">pheno_data</span>(<span class="st">&quot;leaf_rgb&quot;</span>),</span>
+<span id="cb8-14"><a href="#cb8-14" tabindex="-1"></a>  <span class="st">&quot;function_leaf_v1&quot;</span></span>
+<span id="cb8-15"><a href="#cb8-15" tabindex="-1"></a>)</span>
+<span id="cb8-16"><a href="#cb8-16" tabindex="-1"></a>p<span class="sc">$</span>model_id</span>
+<span id="cb8-17"><a href="#cb8-17" tabindex="-1"></a><span class="co">#&gt; [1] &quot;function_leaf_v1&quot;</span></span>
+<span id="cb8-18"><a href="#cb8-18" tabindex="-1"></a>p<span class="sc">$</span>classes</span>
+<span id="cb8-19"><a href="#cb8-19" tabindex="-1"></a><span class="co">#&gt; [1] &quot;background&quot; &quot;leaf&quot;</span></span></code></pre></div>
+<p>This pattern allows the downstream code to refer to a named model
+rather than repeatedly reconstructing it.</p>
+</div>
+<div id="versioning-strategy" class="section level1">
+<h1>11. Versioning strategy</h1>
+<p>Do not overwrite a published model identifier when weights or
+preprocessing change. Prefer identifiers such as:</p>
+<pre class="text"><code>soybean_leaf_unet_v1
+soybean_leaf_unet_v2
+soybean_leaf_unet_v2_external2027</code></pre>
+<p>The model ID is human-readable; the weights hash provides byte-level
+identity.</p>
+</div>
+<div id="training-provenance" class="section level1">
+<h1>12. Training provenance</h1>
+<p><code>pheno_train()</code> returns a <code>pheno_model_fit</code>
+with history, split, classes, engine/version, device, seed,
+optimizer/loss, augmentation, and training timestamp.</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">pheno_train</span>(</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>  data,</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>  <span class="at">split=</span>split,</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>  <span class="at">epochs=</span><span class="dv">30</span>,</span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>  <span class="at">seed=</span><span class="dv">42</span>,</span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>  <span class="at">model_id=</span><span class="st">&quot;leaf_unet_v3&quot;</span></span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>)</span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>fit<span class="sc">$</span>history</span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a>fit<span class="sc">$</span>provenance</span></code></pre></div>
+<p>If <code>register=TRUE</code>, the fit is also represented in the
+session registry.</p>
+</div>
+<div id="audit-the-broader-workflow" class="section level1">
+<h1>13. Audit the broader workflow</h1>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>a <span class="ot">&lt;-</span> <span class="fu">pheno_audit</span>()</span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>a<span class="sc">$</span>R</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a><span class="co">#&gt; [1] &quot;R version 4.6.0 (2026-04-24 ucrt)&quot;</span></span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>a<span class="sc">$</span>package</span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a><span class="co">#&gt; [1] &quot;0.2.0&quot;</span></span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a><span class="fu">subset</span>(a<span class="sc">$</span>capabilities, <span class="fu">grepl</span>(<span class="st">&quot;learning|torch|class&quot;</span>, capability))</span>
+<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a><span class="co">#&gt; # A tibble: 3 × 5</span></span>
+<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a><span class="co">#&gt;   capability           engine      package     available status   </span></span>
+<span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;                &lt;chr&gt;       &lt;chr&gt;       &lt;lgl&gt;     &lt;chr&gt;    </span></span>
+<span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a><span class="co">#&gt; 1 deep_learning        torch       torch       TRUE      available</span></span>
+<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a><span class="co">#&gt; 2 image_classification torch       torch       TRUE      available</span></span>
+<span id="cb11-12"><a href="#cb11-12" tabindex="-1"></a><span class="co">#&gt; 3 torchvision          torchvision torchvision TRUE      available</span></span></code></pre></div>
+<p>Model provenance and package provenance are complementary. A weights
+hash without the software environment can still be insufficient for
+exact reproduction.</p>
+</div>
+<div id="model-cards-versus-scientific-records" class="section level1">
+<h1>14. Model cards versus scientific records</h1>
+<p>A model record should not be confused with a complete model card. A
+publication-grade model card can also describe intended use,
+out-of-scope use, known failure modes, demographic or biological
+population coverage, hardware, environmental limitations, licensing,
+ethical constraints, and external validations.</p>
+<p>For plant phenotyping, useful biological coverage fields include
+crop/species, genotype range, developmental stage, stress/disease range,
+acquisition geometry, background, illumination, camera/sensor,
+environment, and geography.</p>
+</div>
+<div id="three-examples-of-provenance-failure" class="section level1">
+<h1>15. Three examples of provenance failure</h1>
+<div id="same-file-name-different-bytes" class="section level2">
+<h2>15.1 Same file name, different bytes</h2>
+<p>A collaborator retrains <code>model.pt</code> and replaces the file.
+The manuscript still refers to <code>model.pt</code>, but the results
+can no longer be tied to exact weights. A SHA-256 hash prevents this
+ambiguity.</p>
+</div>
+<div id="same-weights-different-class-order" class="section level2">
+<h2>15.2 Same weights, different class order</h2>
+<p>A two-class model outputs channel 1 and channel 2. One script
+interprets them as <code>background, leaf</code>; another as
+<code>leaf, background</code>. The numeric weights are identical and the
+scientific interpretation is inverted. Store class order.</p>
+</div>
+<div id="same-model-different-normalization" class="section level2">
+<h2>15.3 Same model, different normalization</h2>
+<p>A CNN trained on unit-scale RGB can give different predictions if fed
+byte values. Store input scaling and preprocessing.</p>
+</div>
+</div>
+<div id="release-checklist-for-a-model" class="section level1">
+<h1>16. Release checklist for a model</h1>
+<p>Before distributing a trained model, verify the exact weights file;
+calculate SHA-256; freeze preprocessing and class order; record
+architecture and engine versions; record training/validation/test
+grouping; store seeds; retain training history; report final held-out
+metrics; record intended and unsupported use; state license; provide
+citation; and test inference from a clean installation.</p>
+</div>
+<div id="final-perspective" class="section level1">
+<h1>17. Final perspective</h1>
+<p>The purpose of the registry is traceability. A prediction should be
+reconstructable from a named model whose training context, exact
+weights, class semantics, and software environment are explicit. This is
+especially important when a model is reused months or years after the
+original phenotyping study.</p>
+</div>
+<div id="references" class="section level1 unnumbered">
+<h1 class="unnumbered">References</h1>
+<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="ref-Kapoor2023_Leakage" class="csl-entry">
+Kapoor, Sayash, and Arvind Narayanan. 2023. <span>“Leakage and the
+Reproducibility Crisis in Machine-Learning-Based Science.”</span>
+<em>Patterns</em> 4 (9): 100804. <a href="https://doi.org/10.1016/j.patter.2023.100804">https://doi.org/10.1016/j.patter.2023.100804</a>.
+</div>
+</div>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

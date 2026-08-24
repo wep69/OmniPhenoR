@@ -1,0 +1,8 @@
+section	field	requirement	value
+Investigation	Investigation unique ID	required	exp_001
+Study	Study unique ID	required	soybean_drought_2026
+Location	Location name	required	Field A
+Biological material	Genus species	required	Glycine max
+Observed variable	Trait	required	green canopy cover
+Observed variable	Method	required	ExG + Otsu segmentation
+Observed variable	Scale	required	proportion

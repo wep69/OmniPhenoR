@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>OmniPhenoR YOLO Workflows: Detection, Segmentation, Tiling, and Licensing</title>
+  <style>
+html {
+color: #1a1a1a;
+background-color: #fdfdfd;
+}
+body {
+margin: 0 auto;
+max-width: 36em;
+padding-left: 50px;
+padding-right: 50px;
+padding-top: 50px;
+padding-bottom: 50px;
+hyphens: auto;
+overflow-wrap: break-word;
+text-rendering: optimizeLegibility;
+font-kerning: normal;
+}
+@media (max-width: 600px) {
+body {
+font-size: 0.9em;
+padding: 12px;
+}
+h1 {
+font-size: 1.8em;
+}
+}
+@media print {
+html {
+background-color: white;
+}
+body {
+background-color: transparent;
+color: black;
+font-size: 12pt;
+}
+p, h2, h3 {
+orphans: 3;
+widows: 3;
+}
+h2, h3, h4 {
+page-break-after: avoid;
+}
+}
+p {
+margin: 1em 0;
+}
+a {
+color: #1a1a1a;
+}
+a:visited {
+color: #1a1a1a;
+}
+img {
+max-width: 100%;
+}
+svg {
+height: auto;
+max-width: 100%;
+}
+h1, h2, h3, h4, h5, h6 {
+margin-top: 1.4em;
+}
+h5, h6 {
+font-size: 1em;
+font-style: italic;
+}
+h6 {
+font-weight: normal;
+}
+ol, ul {
+padding-left: 1.7em;
+margin-top: 1em;
+}
+li > ol, li > ul {
+margin-top: 0;
+}
+blockquote {
+margin: 1em 0 1em 1.7em;
+padding-left: 1em;
+border-left: 2px solid #e6e6e6;
+color: #606060;
+}
+code {
+font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+font-size: 85%;
+margin: 0;
+hyphens: manual;
+}
+pre {
+margin: 1em 0;
+overflow: auto;
+}
+pre code {
+padding: 0;
+overflow: visible;
+overflow-wrap: normal;
+}
+.sourceCode {
+background-color: transparent;
+overflow: visible;
+}
+hr {
+background-color: #1a1a1a;
+border: none;
+height: 1px;
+margin: 1em 0;
+}
+table {
+margin: 1em 0;
+border-collapse: collapse;
+width: 100%;
+overflow-x: auto;
+display: block;
+font-variant-numeric: lining-nums tabular-nums;
+}
+table caption {
+margin-bottom: 0.75em;
+}
+tbody {
+margin-top: 0.5em;
+border-top: 1px solid #1a1a1a;
+border-bottom: 1px solid #1a1a1a;
+}
+th {
+border-top: 1px solid #1a1a1a;
+padding: 0.25em 0.5em 0.25em 0.5em;
+}
+td {
+padding: 0.125em 0.5em 0.25em 0.5em;
+}
+header {
+margin-bottom: 4em;
+text-align: center;
+}
+#TOC li {
+list-style: none;
+}
+#TOC ul {
+padding-left: 1.3em;
+}
+#TOC > ul {
+padding-left: 0;
+}
+#TOC a:not(:hover) {
+text-decoration: none;
+}
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+
+div.csl-bib-body { }
+div.csl-entry {
+clear: both;
+margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+margin-left:2em;
+text-indent:-2em;
+}
+div.csl-left-margin {
+min-width:2em;
+float:left;
+}
+div.csl-right-inline {
+margin-left:2em;
+padding-left:1em;
+}
+div.csl-indent {
+margin-left: 2em;
+} </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">OmniPhenoR YOLO Workflows: Detection, Segmentation,
+Tiling, and Licensing</h1>
+</header>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#purpose" id="toc-purpose">Purpose</a></li>
+<li><a href="#licensing-is-part-of-the-workflow" id="toc-licensing-is-part-of-the-workflow">1. Licensing is part of the
+workflow</a></li>
+<li><a href="#preflight-without-installation" id="toc-preflight-without-installation">2. Preflight without
+installation</a></li>
+<li><a href="#detection" id="toc-detection">3. Detection</a></li>
+<li><a href="#instance-segmentation" id="toc-instance-segmentation">4.
+Instance segmentation</a></li>
+<li><a href="#duplicate-suppression" id="toc-duplicate-suppression">6.
+Duplicate suppression</a></li>
+<li><a href="#agronomic-example-flower-count" id="toc-agronomic-example-flower-count">8. Agronomic example: flower
+count</a></li>
+<li><a href="#frozen-documentation-result" id="toc-frozen-documentation-result">9. Frozen documentation
+result</a></li>
+<li><a href="#recommended-provenance" id="toc-recommended-provenance">10. Recommended provenance</a></li>
+<li><a href="#common-mistakes" id="toc-common-mistakes">11. Common
+mistakes</a></li>
+<li><a href="#final-perspective" id="toc-final-perspective">Final
+perspective</a></li>
+</ul>
+</nav>
+<p><code>{r setup, include=FALSE} knitr::opts_chunk$set(collapse=TRUE, comment=&quot;#&gt;&quot;, fig.width=7, fig.height=5)</code></p>
+<h2 id="purpose">Purpose</h2>
+<p>OmniPhenoR can use an externally installed Ultralytics YOLO backend
+for object detection and instance segmentation. The integration is
+intentionally opt-in: no Ultralytics package or weights are bundled,
+downloaded, or initialized during ordinary package installation. The
+original YOLO paper is cited for the object-detection concept <span class="citation" data-cites="Redmon2016_YOLO">(<a href="#ref-Redmon2016_YOLO" role="doc-biblioref">Redmon et al.
+2016</a>)</span>; current Ultralytics implementations are treated as
+third-party software whose model architecture and licensing must be
+verified for the specific deployment.</p>
+<h2 id="licensing-is-part-of-the-workflow">1. Licensing is part of the
+workflow</h2>
+<p>The backend registry records the current integration caution:</p>
+<p><code>{r license} pheno_backend_info(&quot;ultralytics_yolo&quot;)</code></p>
+<p>OmniPhenoR does not make a legal determination for the user. The
+purpose of the registry is to prevent licensing from becoming invisible
+metadata. Before a real deployment, inspect the current upstream terms
+and record which licensing path applies.</p>
+<h2 id="preflight-without-installation">2. Preflight without
+installation</h2>
+<p><code>{r preflight} pheno_python_require(&quot;yolo&quot;, action=&quot;check&quot;) pheno_backend_validate(&quot;ultralytics_yolo&quot;, initialize_python=FALSE)</code></p>
+<p>A real session can be validated explicitly:</p>
+<p><code>{r preflight-live, eval=FALSE} pheno_python_require(&quot;yolo&quot;, action=&quot;declare&quot;) pheno_backend_validate(&quot;ultralytics_yolo&quot;, initialize_python=TRUE)</code></p>
+<h2 id="detection">3. Detection</h2>
+<p><code>{r yolo-detect, eval=FALSE} det &lt;- pheno_detect(   &quot;images/plant_001.jpg&quot;,   model = &quot;models/leaf_detector.pt&quot;,   engine = &quot;yolo&quot;,   confidence = .35,   iou = .50,   classes = c(&quot;leaf&quot;, &quot;flower&quot;),   image_id = &quot;plant_001&quot; )</code></p>
+<p>The current adapter accepts a file path for the real Ultralytics
+route. This keeps conversion predictable and avoids hidden array layout
+changes across the R/Python boundary.</p>
+<h2 id="instance-segmentation">4. Instance segmentation</h2>
+<p>```{r yolo-instance, eval=FALSE} inst &lt;- pheno_segment_instances(
+“images/plant_001.jpg”, model = “models/leaf_segmentation.pt”, engine =
+“yolo”, confidence = .30, iou = .50, image_id = “plant_001” )</p>
+<p>pheno_morphology(inst)</p>
+<pre><code>
+The returned masks enter the same canonical morphology path used by other engines.
+
+## 5. Tiling large images
+
+![](assets/coordinates-tiling.svg)
+
+For an orthomosaic or large canopy image:
+
+```{r tiling, eval=FALSE}
+tiles &lt;- pheno_tile(
+  image,
+  tile_size = c(1024, 1024),
+  overlap = c(128, 128)
+)
+
+# Run detection per tile with the external model.
+# Then convert tile-local coordinates to full-image coordinates
+# before duplicate suppression.</code></pre>
+<p>The critical scientific rule is to correct coordinates
+<strong>before</strong> counting or spatial aggregation.</p>
+<h2 id="duplicate-suppression">6. Duplicate suppression</h2>
+<p>```{r nms-demo} a &lt;- pheno_detection(data.frame( class=“flower”,
+confidence=.94, xmin=100, ymin=80, xmax=150, ymax=140 )) b &lt;-
+pheno_detection(data.frame( class=“flower”, confidence=.83, xmin=103,
+ymin=82, xmax=152, ymax=141 ))</p>
+<p>pheno_merge_detections(a, b, iou_threshold=.5)</p>
+<pre><code>
+For tiled studies, preserve the source tile in provenance before merging. That helps diagnose edge effects.
+
+## 7. Confidence thresholds should be externally justified
+
+A lower confidence threshold increases recall but can increase false positives and memory use. A higher threshold does the opposite. Do not select the threshold solely because it maximizes a treatment difference.
+
+A defensible workflow uses an independent validation set:
+
+```text
+training set
+    ↓
+model fitting
+    ↓
+validation set
+    ↓
+confidence + NMS selection
+    ↓
+locked settings
+    ↓
+test/deployment images</code></pre>
+<h2 id="agronomic-example-flower-count">8. Agronomic example: flower
+count</h2>
+<p>The final phenotype may be count per plant rather than detector
+mAP.</p>
+<p><code>{r count-example} pheno_count_metrics(   truth = c(12, 18, 20, 9, 16, 14),   prediction = c(12, 17, 22, 8, 15, 14) )</code></p>
+<p>A detector with slightly lower localization IoU can still be
+preferable if it produces lower count bias and more stable performance
+across phenological stages.</p>
+<h2 id="frozen-documentation-result">9. Frozen documentation result</h2>
+<p>The installed vignette uses a compact frozen example rather than
+executing YOLO.</p>
+<p><code>{r frozen} pheno_example_result(&quot;mock_yolo_leaf_detection&quot;)</code></p>
+<p>The corresponding reproduction architecture is documented in
+<code>PRECOMPILED_VIGNETTES.md</code>. This prevents GitHub installation
+from creating Python environments or downloading models.</p>
+<h2 id="recommended-provenance">10. Recommended provenance</h2>
+<p>Record at least:</p>
+<ul>
+<li>upstream package version;</li>
+<li>Python executable/version;</li>
+<li>model file name;</li>
+<li>model SHA-256;</li>
+<li>training dataset version;</li>
+<li>confidence threshold;</li>
+<li>NMS IoU;</li>
+<li>image size;</li>
+<li>device;</li>
+<li>tile geometry and overlap;</li>
+<li>class map;</li>
+<li>license note;</li>
+<li>input image hashes.</li>
+</ul>
+<h2 id="common-mistakes">11. Common mistakes</h2>
+<ul>
+<li>Using a model name that triggers an implicit upstream weight
+download during a supposedly frozen workflow.</li>
+<li>Mixing YOLO normalized label coordinates with pixel
+coordinates.</li>
+<li>Counting duplicate objects from overlapping tiles.</li>
+<li>Comparing models with different confidence thresholds but calling
+the comparison “architecture performance.”</li>
+<li>Treating a pretrained natural-image model as validated for plant
+organs.</li>
+</ul>
+<h2 id="final-perspective">Final perspective</h2>
+<p>YOLO integration is valuable because it gives OmniPhenoR access to
+fast object detection and segmentation while preserving a stable R-side
+object model. The backend remains external and explicit; the scientific
+phenotype remains auditable.</p>
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list">
+<div id="ref-Redmon2016_YOLO" class="csl-entry" role="listitem">
+Redmon, Joseph, Santosh Divvala, Ross Girshick, and Ali Farhadi. 2016.
+<span>“You Only Look Once: Unified, Real-Time Object Detection.”</span>
+In <em>2016 IEEE Conference on Computer Vision and Pattern Recognition
+(CVPR)</em>, 779–88. <a href="https://doi.org/10.1109/CVPR.2016.91">https://doi.org/10.1109/CVPR.2016.91</a>.
+</div>
+</div>
+</body>
+</html>

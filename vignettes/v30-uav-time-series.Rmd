@@ -1,0 +1,171 @@
+---
+title: "OmniPhenoR UAV Time Series: Plot Identity Across Repeated Flights"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
+bibliography: references.bib
+link-citations: true
+vignette: >
+  %\VignetteIndexEntry{OmniPhenoR UAV Time Series: Plot Identity Across Repeated Flights}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse=TRUE, comment="#>", fig.width=7, fig.height=5)
+library(OmniPhenoR)
+```
+
+
+## Purpose
+
+Repeated UAV acquisitions can provide canopy cover, spectral indices, texture, height, disease, and stress traits at the plot level. The main longitudinal challenge is not only image processing. It is ensuring that the same experimental plot is linked correctly across acquisition dates while coordinate systems, orthomosaic boundaries, and image quality can change. Field high-throughput phenotyping requires integration of sensing with experimental and environmental information [@Araus2014_FieldHTP].
+
+![](assets/uav-timeseries.png)
+
+## 1. Canonical plot-level table
+
+A recommended post-extraction table has one row per plot × acquisition × trait:
+
+```r
+uav_long <- data.frame(
+  plot_id = rep(sprintf("plot_%02d", 1:20), times = 5),
+  day = rep(c(0,7,14,21,28), each = 20),
+  trait = "canopy_cover",
+  value = runif(100, .2, .9),
+  block = rep(rep(1:4, each=5), times=5)
+)
+```
+
+The raster itself is not the statistical unit. Plot identity is.
+
+## 2. Build a plot `pheno_series`
+
+```{r plot-series}
+d <- subset(pheno_data("growth_series"), trait == "leaf_area")
+# teaching substitute: treat plant_id as plot_id
+s <- pheno_series(
+  d,
+  id = "plant_id",
+  time = "day",
+  trait = "trait",
+  value = "value",
+  group = c("block", "treatment")
+)
+s
+```
+
+The same grammar applies to plants in a chamber and plots in an orthomosaic.
+
+## 3. Validate plot identity before temporal modeling
+
+```{r validate}
+pheno_series_validate(s)
+```
+
+For real UAV workflows, also verify CRS, plot-polygon uniqueness, acquisition date, and whether plot geometries were reused or regenerated.
+
+## 4. Align acquisitions
+
+```{r align}
+pheno_time_align(
+  s,
+  grid = seq(0,28,by=7),
+  method = "exact"
+)
+```
+
+Exact alignment is preferred when the experiment has coordinated flight dates. Interpolation should not compensate for incorrect plot matching.
+
+## 5. Environmental linkage
+
+```{r weather-join}
+w <- pheno_data("weather_series")
+joined <- pheno_weather_join(
+  d,
+  w,
+  pheno_time = "day",
+  weather_time = "day",
+  by = "environment"
+)
+head(joined)
+```
+
+Weather can explain trajectory differences that would otherwise be attributed only to genotype or treatment.
+
+## 6. Dynamic plot traits
+
+```{r plot-traits}
+pheno_tidy(
+  d,
+  subject = "plant_id",
+  time = "day",
+  value = "value"
+)
+```
+
+For canopy cover, useful summaries can include cumulative cover AUC, maximum cover, maximum expansion rate, and time to canopy closure.
+
+## 7. Functional plot trajectories
+
+```{r functional}
+f <- pheno_functional(d,"plant_id","day","value")
+fp <- pheno_fpca(f,2)
+head(fp$scores)
+```
+
+Functional scores can summarize complex trajectory shape, but spatial field structure still belongs in the downstream experimental model.
+
+## 8. Flight-quality effects
+
+Repeated UAV phenotypes can be affected by:
+
+- illumination;
+- cloud/shadow;
+- wind-induced canopy movement;
+- flight altitude;
+- ground sampling distance;
+- orthomosaic reconstruction quality;
+- radiometric calibration;
+- plot boundary misregistration.
+
+These factors should be QC variables rather than silently absorbed into biological variation.
+
+## 9. Missing plots versus missing flights
+
+A missing entire flight is a date-level gap. A missing plot on one orthomosaic is a plot-level extraction failure. They have different statistical implications. Record the reason for missingness if known.
+
+## 10. Repeated-measures inference
+
+```{r model}
+m <- pheno_repeated(
+  d,
+  response = "value",
+  time = "day",
+  treatment = "treatment",
+  subject = "plant_id",
+  block = "block",
+  engine = "lm"
+)
+m
+```
+
+For real UAV field trials, more complex spatial or genotype × environment models may be appropriate and can remain downstream of OmniPhenoR's standardized longitudinal table.
+
+## Reporting checklist
+
+Report sensor/platform, flight dates/times, GSD, calibration, orthomosaic software, plot geometry source, CRS, plot matching strategy, QC exclusions, image-derived trait algorithm, time scale, weather linkage, missing flights/plots, dynamic trait derivation, and statistical experimental unit.
+
+## Final perspective
+
+The scientific value of UAV time series comes from maintaining a stable bridge between **pixels, plots, acquisition dates, environment, and experimental design**. OmniPhenoR's 0.4.0 temporal objects are designed to preserve that bridge.
+
+
+## Extended worked interpretation
+
+Temporal UAV phenotyping combines measurement uncertainty with geospatial registration uncertainty. If a plot polygon shifts by only a few pixels between orthomosaics, edge soil or neighboring canopy can enter the extracted region and mimic biological change. Stable plot geometry and coordinate reference systems are therefore part of longitudinal QC, not merely GIS housekeeping.
+
+Repeated flights can also differ in illumination, altitude, camera settings or mosaicking behavior. Traits based on geometry may tolerate some radiometric variation, whereas RGB color indices can be strongly affected. Calibration choices should be recorded alongside the time series and tested with stable reference targets where possible.
+
+When one flight is missing, interpolation may be acceptable for visualization but not automatically for every inferential model. Preserve an acquisition-status flag so the final dynamic trait can be traced back to observed versus reconstructed dates.

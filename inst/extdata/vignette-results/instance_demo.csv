@@ -1,0 +1,3 @@
+image_id,object_id,class,confidence,area_px,severity_percent
+plant_001,1,leaf,0.95,1820,4.8
+plant_001,2,leaf,0.92,1765,7.2

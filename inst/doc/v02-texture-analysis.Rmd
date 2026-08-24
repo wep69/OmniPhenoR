@@ -1,0 +1,225 @@
+---
+title: "OmniPhenoR Texture Analysis: From First-Order Statistics to Multiscale Frequency Features"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
+bibliography: references.bib
+link-citations: true
+vignette: >
+  %\VignetteIndexEntry{OmniPhenoR Texture Analysis: From First-Order Statistics to Multiscale Frequency Features}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse=TRUE, comment="#>", fig.width=7, fig.height=5)
+library(OmniPhenoR)
+```
+
+# 1. Purpose
+
+Texture is not one algorithm and not one biological variable. This vignette develops the nine texture families implemented in OmniPhenoR 0.1.0 and shows how quantization, distance, direction, wavelength, scale, rotation, and region of interest change the phenotype.
+
+The package draws on classical GLCM features [@Haralick1973], gray-level run lengths [@Galloway1975], local binary patterns [@Ojala2002], gradient orientation [@Dalal2005], Gabor filtering [@Gabor1946], multiresolution wavelets [@Mallat1989], and Laws texture-energy filters [@Laws1980].
+
+# 2. Teaching image and ROI
+
+```{r data}
+gray <- pheno_data("leaf_gray")
+mask <- pheno_data("leaf_mask")
+small <- gray[25:70,35:95]
+small_mask <- mask[25:70,35:95]
+pheno_qc(gray)
+```
+
+# 3. First-order statistics
+
+```{r first}
+pheno_first_order(gray)
+pheno_first_order(gray,mask=mask,bins=32)
+```
+
+First-order descriptors ignore adjacency. A shuffled image therefore retains nearly the same first-order distribution while losing spatial organization.
+
+```{r shuffle}
+set.seed(260823)
+shuffled <- matrix(sample(as.vector(gray)),nrow(gray),ncol(gray))
+rbind(
+ original=pheno_first_order(gray)[,c("mean","sd","entropy")],
+ shuffled=pheno_first_order(shuffled)[,c("mean","sd","entropy")]
+)
+```
+
+# 4. GLCM/Haralick
+
+```{r glcm}
+g <- pheno_glcm(gray,levels=16,distances=c(1,2),angles=c(0,45,90,135),mask=mask)
+g
+```
+
+A GLCM feature depends on quantization, distance, angle, symmetry, and ROI. “GLCM contrast” is not a complete phenotype definition.
+
+## 4.1 Quantization sensitivity
+
+```{r quant}
+rbind(
+ levels8=pheno_glcm(gray,levels=8,distances=1,angles=0,mask=mask),
+ levels32=pheno_glcm(gray,levels=32,distances=1,angles=0,mask=mask)
+)
+```
+
+## 4.2 Direction sensitivity
+
+```{r angle}
+pheno_glcm(gray,levels=16,distances=1,angles=c(0,45,90,135),mask=mask)[,c("angle","contrast","homogeneity","correlation")]
+```
+
+Averaging directions can provide rotation tolerance, but it removes anisotropy that may reflect venation, streaking, or image orientation.
+
+## 4.3 Known checkerboard validation
+
+```{r checker}
+constant <- matrix(0,16,16)
+checker <- outer(1:16,1:16,function(i,j)(i+j)%%2)
+rbind(
+ constant=pheno_glcm(constant,levels=2,angles=0),
+ checker=pheno_glcm(checker,levels=2,angles=0)
+)
+```
+
+# 5. GLRLM
+
+```{r glrlm}
+r <- pheno_glrlm(gray,levels=16,angles=c(0,45,90,135),mask=mask)
+r
+```
+
+Run-length features describe persistence of similar gray values along a direction.
+
+```{r glrlm-direction}
+stripes <- matrix(rep(rep(c(0,1),4),each=16),8,16,byrow=TRUE)
+pheno_glrlm(stripes,levels=2,angles=c(0,90))
+```
+
+# 6. Local binary patterns
+
+```{r lbp}
+l <- pheno_lbp(gray,mask=mask)
+l$summary
+head(l$histogram)
+pheno_lbp(gray,rotation_invariant=TRUE,mask=mask)$summary
+```
+
+Version 0.1.0 uses the eight immediate neighbors at radius one. More general `(P,R)` neighborhoods are not silently approximated.
+
+# 7. HOG
+
+```{r hog}
+h <- pheno_hog(gray,bins=9,signed=FALSE,mask=mask)
+h$summary
+h$histogram
+```
+
+The current implementation is a global phenotypic orientation summary, not the full block-normalized object-detection representation of Dalal and Triggs [@Dalal2005].
+
+# 8. Gabor filter bank
+
+```{r gabor}
+gab <- pheno_gabor(small,wavelengths=c(4,8),angles=c(0,45,90,135),mask=small_mask)
+gab
+```
+
+Gabor response is jointly dependent on orientation and spatial wavelength. A strong response at one setting is evidence of image structure at that scale and direction, not a generic severity score.
+
+# 9. Haar DWT
+
+```{r dwt}
+w <- pheno_dwt(gray,levels=3)
+w$summary
+```
+
+Wavelet detail energy is partitioned by scale and orientation [@Mallat1989]. Fine scales can capture small lesions and noise; coarser scales can capture broader organization. The wavelet family and level are part of the phenotype.
+
+# 10. Laws texture energy
+
+```{r laws}
+pheno_laws(small,mask=small_mask)
+```
+
+Laws filters provide compact edge, spot, wave, and ripple responses [@Laws1980]. The package metadata ledger documents the known secondary page-range discrepancy for this reference.
+
+# 11. FFT-domain texture
+
+```{r fft}
+pheno_fft_texture(gray)
+```
+
+FFT summarizes global frequency content and has no spatial localization. It complements rather than replaces Gabor and wavelet analysis.
+
+# 12. Unified texture API
+
+```{r unified}
+t <- pheno_texture(
+  small,
+  methods=c("first_order","glcm","glrlm","lbp","hog","gabor","dwt","laws","fft"),
+  mask=small_mask,
+  levels=16,
+  distances=c(1,2),
+  angles=c(0,90),
+  wavelengths=c(4,8),
+  dwt_levels=2
+)
+t
+names(t$results)
+t$settings
+```
+
+The unified object records method settings without pretending that nine mathematically distinct families form one unqualified texture score.
+
+# 13. Resolution and physical scale
+
+A distance of two pixels has different biological meaning at 0.1 mm/pixel and 1 cm/pixel. If the target is lesion size, venation spacing, or canopy organization, standardize resolution or report physical scale.
+
+```{r scale}
+pheno_calibrate_scale(200,50,"mm")
+```
+
+# 14. Orientation as signal or nuisance
+
+Direction is meaningful only when orientation is controlled or itself part of the question. If leaves are positioned arbitrarily, direction-specific features may encode operator placement more strongly than anatomy. Standardize orientation, use rotation-invariant descriptors, average directions only after checking anisotropy, or model orientation explicitly.
+
+# 15. Feature multiplicity and leakage
+
+Crossing gray levels, directions, distances, Gabor wavelengths, wavelet levels, and ROIs can produce many correlated variables. For prediction, perform feature screening inside resampling at the biological-unit level. For confirmatory treatment inference, do not choose texture settings by maximizing the same treatment difference that will later be tested.
+
+# 16. Texture quality control
+
+```{r qc}
+pheno_qc(gray)
+```
+
+Texture is sensitive to blur, sharpening, compression, resizing, and noise. A texture study should document these factors more carefully than a simple area workflow.
+
+# 17. Frozen texture validation
+
+```{r validate}
+pheno_validate("texture")
+```
+
+Unit tests additionally cover checkerboard GLCM, directional GLRLM, and finite output from LBP, HOG, Gabor, DWT, Laws, and FFT.
+
+# 18. Reporting template
+
+Report grayscale conversion, ROI, physical resolution, resizing, quantization, distance, direction, GLCM symmetry, LBP neighborhood and rotation handling, HOG settings, Gabor wavelength/orientation/envelope, wavelet family and levels, Laws filter set, FFT normalization/cutoffs, validation, sensitivity, software version, and seeds.
+
+# 19. Minimal texture workflow
+
+```{r minimal}
+gray <- pheno_data("leaf_gray")
+mask <- pheno_data("leaf_mask")
+tex <- pheno_texture(gray,c("first_order","glcm","lbp","gabor","dwt"),mask=mask,levels=16,distances=c(1,2),angles=c(0,90),wavelengths=c(4,8),dwt_levels=2)
+tex
+```
+
+# References

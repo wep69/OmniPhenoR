@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>OmniPhenoR Annotation Interchange: COCO, YOLO, and Quality Control</title>
+  <style>
+html {
+color: #1a1a1a;
+background-color: #fdfdfd;
+}
+body {
+margin: 0 auto;
+max-width: 36em;
+padding-left: 50px;
+padding-right: 50px;
+padding-top: 50px;
+padding-bottom: 50px;
+hyphens: auto;
+overflow-wrap: break-word;
+text-rendering: optimizeLegibility;
+font-kerning: normal;
+}
+@media (max-width: 600px) {
+body {
+font-size: 0.9em;
+padding: 12px;
+}
+h1 {
+font-size: 1.8em;
+}
+}
+@media print {
+html {
+background-color: white;
+}
+body {
+background-color: transparent;
+color: black;
+font-size: 12pt;
+}
+p, h2, h3 {
+orphans: 3;
+widows: 3;
+}
+h2, h3, h4 {
+page-break-after: avoid;
+}
+}
+p {
+margin: 1em 0;
+}
+a {
+color: #1a1a1a;
+}
+a:visited {
+color: #1a1a1a;
+}
+img {
+max-width: 100%;
+}
+svg {
+height: auto;
+max-width: 100%;
+}
+h1, h2, h3, h4, h5, h6 {
+margin-top: 1.4em;
+}
+h5, h6 {
+font-size: 1em;
+font-style: italic;
+}
+h6 {
+font-weight: normal;
+}
+ol, ul {
+padding-left: 1.7em;
+margin-top: 1em;
+}
+li > ol, li > ul {
+margin-top: 0;
+}
+blockquote {
+margin: 1em 0 1em 1.7em;
+padding-left: 1em;
+border-left: 2px solid #e6e6e6;
+color: #606060;
+}
+code {
+font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+font-size: 85%;
+margin: 0;
+hyphens: manual;
+}
+pre {
+margin: 1em 0;
+overflow: auto;
+}
+pre code {
+padding: 0;
+overflow: visible;
+overflow-wrap: normal;
+}
+.sourceCode {
+background-color: transparent;
+overflow: visible;
+}
+hr {
+background-color: #1a1a1a;
+border: none;
+height: 1px;
+margin: 1em 0;
+}
+table {
+margin: 1em 0;
+border-collapse: collapse;
+width: 100%;
+overflow-x: auto;
+display: block;
+font-variant-numeric: lining-nums tabular-nums;
+}
+table caption {
+margin-bottom: 0.75em;
+}
+tbody {
+margin-top: 0.5em;
+border-top: 1px solid #1a1a1a;
+border-bottom: 1px solid #1a1a1a;
+}
+th {
+border-top: 1px solid #1a1a1a;
+padding: 0.25em 0.5em 0.25em 0.5em;
+}
+td {
+padding: 0.125em 0.5em 0.25em 0.5em;
+}
+header {
+margin-bottom: 4em;
+text-align: center;
+}
+#TOC li {
+list-style: none;
+}
+#TOC ul {
+padding-left: 1.3em;
+}
+#TOC > ul {
+padding-left: 0;
+}
+#TOC a:not(:hover) {
+text-decoration: none;
+}
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+
+div.csl-bib-body { }
+div.csl-entry {
+clear: both;
+margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+margin-left:2em;
+text-indent:-2em;
+}
+div.csl-left-margin {
+min-width:2em;
+float:left;
+}
+div.csl-right-inline {
+margin-left:2em;
+padding-left:1em;
+}
+div.csl-indent {
+margin-left: 2em;
+} </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">OmniPhenoR Annotation Interchange: COCO, YOLO, and
+Quality Control</h1>
+</header>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#purpose" id="toc-purpose">Purpose</a></li>
+<li><a href="#yolo-export" id="toc-yolo-export">1. YOLO export</a></li>
+<li><a href="#coco-style-export" id="toc-coco-style-export">3.
+COCO-style export</a></li>
+<li><a href="#coco-import" id="toc-coco-import">4. COCO import</a></li>
+<li><a href="#annotation-qc" id="toc-annotation-qc">5. Annotation
+QC</a></li>
+<li><a href="#leakage-control" id="toc-leakage-control">8. Leakage
+control</a></li>
+<li><a href="#common-mistakes" id="toc-common-mistakes">9. Common
+mistakes</a></li>
+<li><a href="#dataset-release-checklist" id="toc-dataset-release-checklist">10. Dataset release
+checklist</a></li>
+<li><a href="#final-perspective" id="toc-final-perspective">Final
+perspective</a></li>
+</ul>
+</nav>
+<p><code>{r setup, include=FALSE} knitr::opts_chunk$set(collapse=TRUE, comment=&quot;#&gt;&quot;, fig.width=7, fig.height=5)</code></p>
+<h2 id="purpose">Purpose</h2>
+<p>Training and validating computer-vision models requires annotation
+interchange. OmniPhenoR 0.3.0 adds compact COCO-style and YOLO
+bounding-box converters so that annotation geometry can move between R,
+training tools, and external models without losing class definitions or
+image dimensions. The Microsoft COCO data model is a widely used
+reference for instance-oriented annotations <span class="citation" data-cites="Lin2014_COCO">(<a href="#ref-Lin2014_COCO" role="doc-biblioref">Lin et al. 2014</a>)</span>.</p>
+<p><svg id="svg_b75bc41661a61f92c4f0" width="1050" height="390" viewBox="0 0 1050 390"><rect width="1050" height="390" fill="white" /><text x="525" y="42" text-anchor="middle" font-family="Arial" font-size="28" font-weight="bold">Annotation interchange preserves geometry and class meaning</text><defs><marker id="svg_b75bc41661a61f92c4f0_c" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#25364a" /></marker></defs><g font-family="Arial" text-anchor="middle"><rect x="45" y="120" width="185" height="115" rx="14" fill="#eef4fb" stroke="#334e7d" stroke-width="2" /><text x="138" y="158" font-size="20" font-weight="bold">COCO</text><text x="138" y="186" font-size="17">x, y, width, height</text><rect x="330" y="95" width="390" height="165" rx="18" fill="#f6f6f6" stroke="#1f2937" stroke-width="2" /><text x="525" y="135" font-size="21" font-weight="bold">pheno_detection</text><text x="525" y="168" font-size="17">class + confidence + xmin/ymin/xmax/ymax</text><text x="525" y="198" font-size="17">image dimensions + coordinate system + provenance</text><rect x="820" y="120" width="185" height="115" rx="14" fill="#eef7ef" stroke="#275d38" stroke-width="2" /><text x="912" y="158" font-size="20" font-weight="bold">YOLO</text><text x="912" y="186" font-size="17">normalized center/size</text></g><path d="M230 177 L320 177" stroke="#25364a" stroke-width="4" marker-end="url(#c)" /><path d="M720 177 L810 177" stroke="#25364a" stroke-width="4" marker-end="url(#c)" /><path d="M810 210 L730 210" stroke="#25364a" stroke-width="3" marker-end="url(#c)" /><path d="M320 210 L240 210" stroke="#25364a" stroke-width="3" marker-end="url(#c)" /><text x="525" y="322" text-anchor="middle" font-family="Arial" font-size="18">QC checks invalid boxes, image bounds, duplicates, and class-map consistency before training or validation.</text></svg></p>
+<h2 id="yolo-export">1. YOLO export</h2>
+<p>```{r yolo-export} d &lt;- pheno_detection(data.frame(
+class=c(“leaf”,“flower”), confidence=c(1,1), xmin=c(10,70),
+ymin=c(20,30), xmax=c(50,95), ymax=c(80,60) ))</p>
+<p>labels &lt;- pheno_to_yolo( d, image_width=120, image_height=100,
+class_map=c(“leaf”,“flower”) ) labels</p>
+<pre><code>
+YOLO coordinates are normalized center-x, center-y, width, height. They cannot be interpreted without the image dimensions and class map.
+
+## 2. YOLO import and round trip
+
+```{r yolo-import}
+back &lt;- pheno_from_yolo(
+  labels,
+  image_width=120,
+  image_height=100,
+  class_map=c(&quot;leaf&quot;,&quot;flower&quot;)
+)
+back</code></pre>
+<p>Round-trip tests are included in the package test suite because
+coordinate-format errors are easy to make and can silently damage a
+training dataset.</p>
+<h2 id="coco-style-export">3. COCO-style export</h2>
+<p><code>{r coco-export} co &lt;- pheno_to_coco(   d,   image_id=1,   image_width=120,   image_height=100 ) names(co) co$annotations[[1]]</code></p>
+<p>Writing JSON requires the optional <code>jsonlite</code> package:</p>
+<p><code>{r coco-json, eval=FALSE} pheno_to_coco(   d,   image_id=1,   image_width=120,   image_height=100,   file=&quot;annotations.json&quot; )</code></p>
+<h2 id="coco-import">4. COCO import</h2>
+<p><code>{r coco-import} pheno_from_coco(co)</code></p>
+<p>The 0.3.0 implementation focuses on bounding-box detection
+interchange. Rich polygon/RLE segmentation should be added only with
+tests that preserve topology and category semantics.</p>
+<h2 id="annotation-qc">5. Annotation QC</h2>
+<p>```{r qc} bad &lt;- pheno_detection(data.frame(
+class=c(“leaf”,“leaf”), confidence=c(1,1), xmin=c(-5,0), ymin=c(0,0),
+xmax=c(105,100), ymax=c(100,100) ))</p>
+<p>pheno_annotation_qc( bad, image_width=100, image_height=100 )</p>
+<pre><code>
+Current checks include out-of-bounds boxes, tiny/invalid objects, and probable duplicate boxes.
+
+## 6. Annotation identity
+
+An annotation file should not become disconnected from the biological sample. Maintain an external manifest such as:
+
+| image_id | plot_id | plant_id | organ | date | annotator |
+|---|---|---|---|---|---|
+| img001 | P01 | plant07 | canopy | 2026-06-12 | A |
+| img002 | P01 | plant08 | canopy | 2026-06-12 | B |
+
+The annotation format is only one layer of the scientific dataset.
+
+## 7. Class-map versioning
+
+Changing class order in YOLO data can silently relabel all annotations. Keep the class map under version control and include a hash in dataset metadata.
+
+For example:
+
+```text
+0 leaf
+1 flower
+2 fruit</code></pre>
+<p>is not equivalent to:</p>
+<pre class="text"><code>0 flower
+1 leaf
+2 fruit</code></pre>
+<p>Even though the label files remain syntactically valid.</p>
+<h2 id="leakage-control">8. Leakage control</h2>
+<p>When creating train/validation/test splits, split at the correct
+biological level. Repeated images of the same plant should not be
+allowed to cross partitions merely because annotation files have unique
+filenames.</p>
+<p>A recommended manifest contains at least:</p>
+<pre class="text"><code>image_id
+plant_id
+plot_id
+environment_id
+treatment
+acquisition_session</code></pre>
+<p>Then use the group-aware split infrastructure introduced in
+0.2.0.</p>
+<h2 id="common-mistakes">9. Common mistakes</h2>
+<ul>
+<li>Forgetting image dimensions when converting normalized
+coordinates.</li>
+<li>Using one-based class IDs in a zero-based YOLO file.</li>
+<li>Reordering the class map after labels have been generated.</li>
+<li>Treating JSON validity as annotation validity.</li>
+<li>Splitting images rather than biological groups.</li>
+<li>Ignoring duplicate annotations near tile boundaries.</li>
+</ul>
+<h2 id="dataset-release-checklist">10. Dataset release checklist</h2>
+<p>Before a dataset is frozen:</p>
+<ol type="1">
+<li>run annotation QC;</li>
+<li>verify all images have expected labels;</li>
+<li>verify class-map consistency;</li>
+<li>check image dimensions;</li>
+<li>inspect a random visual sample;</li>
+<li>freeze the biological split manifest;</li>
+<li>hash annotation files;</li>
+<li>record annotation software and version;</li>
+<li>record exclusion rules;</li>
+<li>preserve the original annotation export.</li>
+</ol>
+<h2 id="final-perspective">Final perspective</h2>
+<p>Interchange formats should simplify collaboration, not erase
+scientific identity. OmniPhenoR treats COCO and YOLO as transport layers
+around canonical objects whose classes, dimensions, provenance, and
+biological grouping remain explicit.</p>
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list">
+<div id="ref-Lin2014_COCO" class="csl-entry" role="listitem">
+Lin, Tsung-Yi, Michael Maire, Serge J. Belongie, James Hays, Pietro
+Perona, Deva Ramanan, Piotr Dollar, and C. Lawrence Zitnick. 2014.
+<span>“Microsoft COCO: Common Objects in Context.”</span> In
+<em>Computer Vision – ECCV 2014</em>, 8693:740–55. <a href="https://doi.org/10.1007/978-3-319-10602-1_48">https://doi.org/10.1007/978-3-319-10602-1_48</a>.
+</div>
+</div>
+</body>
+</html>

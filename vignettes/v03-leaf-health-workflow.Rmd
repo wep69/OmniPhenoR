@@ -1,0 +1,251 @@
+---
+title: "OmniPhenoR Leaf Health Workflow: Segmentation, Morphometry, Disease, and Texture"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
+bibliography: references.bib
+link-citations: true
+vignette: >
+  %\VignetteIndexEntry{OmniPhenoR Leaf Health Workflow: Segmentation, Morphometry, Disease, and Texture}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse=TRUE, comment="#>", fig.width=7, fig.height=5)
+library(OmniPhenoR)
+```
+
+# 1. Purpose
+
+This vignette demonstrates an integrated leaf-health workflow while keeping each processing decision inspectable. It combines image QC, RGB indices, segmentation, morphometry, disease severity, texture, validation, provenance, and reporting.
+
+`pliman` remains an important specialized R ecosystem for plant-image analysis and disease severity [@Olivoto2022]. OmniPhenoR 0.1.0 contributes a stable integrator grammar and native reference implementations rather than claiming to replace every specialized routine.
+
+# 2. Teaching image and known truth
+
+```{r data}
+img <- pheno_data("leaf_rgb")
+truth_leaf <- pheno_data("leaf_mask")
+truth_lesion <- pheno_data("lesion_mask")
+pheno_qc(img)
+```
+
+# 3. Create a project object
+
+```{r project}
+project <- pheno_project(
+  "leaf_health_demo",
+  metadata=list(crop="teaching leaf",sensor="RGB",acquisition="controlled synthetic example"),
+  design=data.frame(plant_id="PL01",leaf_id="L01",treatment="demo")
+)
+project
+```
+
+Phenotypes belong to experimental units, not anonymous image files.
+
+# 4. Inspect candidate RGB traits
+
+```{r rgb}
+pheno_rgb_summary(img,c("ExG","NGRDI","GLI","VARI","TGI"),mask=truth_leaf)
+```
+
+RGB indices summarize color behavior. They are not interchangeable with disease severity because lesion classification still requires a tissue mask and symptom rule.
+
+# 5. Segment the leaf
+
+```{r segment}
+mask <- pheno_segment(img,index="ExG",threshold="otsu",min_size=50)
+mask
+```
+
+Compare the estimate with the known synthetic truth.
+
+```{r agreement}
+i <- sum(mask & truth_leaf)
+u <- sum(mask | truth_leaf)
+c(IoU=i/u,Dice=2*i/(sum(mask)+sum(truth_leaf)))
+```
+
+A real project should perform this comparison against independent expert annotation over the intended deployment domain.
+
+# 6. Measure morphology
+
+```{r morphology}
+shape <- pheno_morphology(mask)
+shape
+```
+
+Propagate a physical scale when a valid reference is available.
+
+```{r morphology-scale}
+sc <- pheno_calibrate_scale(200,50,"mm")
+pheno_morphology(mask,scale=sc)[,c("area_px","perimeter_px","area","perimeter")]
+```
+
+Pixel area and physical area are not interchangeable.
+
+# 7. Disease severity from explicit masks
+
+```{r disease-truth}
+truth <- pheno_disease(leaf_mask=truth_leaf,lesion_mask=truth_lesion)
+truth$summary
+```
+
+This is the cleanest validation reference because the denominator and lesion pixels are explicit.
+
+# 8. Candidate image-derived lesion classification
+
+```{r disease-est}
+est <- pheno_disease(
+  x=img,
+  leaf_mask=mask,
+  lesion_index="ExR",
+  lesion_threshold=.15,
+  lesion_direction="above"
+)
+est$summary
+```
+
+A mismatch can arise from leaf-mask error, lesion threshold, veins, symptom heterogeneity, color overlap, or illumination. Investigate the processing stage rather than labeling every discrepancy as one generic model error.
+
+# 9. Compare explicit and estimated severity
+
+```{r compare-severity}
+data.frame(
+  source=c("truth mask","image rule"),
+  severity=c(truth$summary$severity_percent,est$summary$severity_percent)
+)
+```
+
+A research project should repeat this over annotated images spanning symptom type, severity, genotype, date, and acquisition conditions.
+
+# 10. Add texture inside the leaf
+
+```{r texture}
+tex <- pheno_texture(
+  pheno_data("leaf_gray"),
+  methods=c("first_order","glcm","lbp","gabor","dwt"),
+  mask=mask,
+  levels=16,
+  distances=c(1,2),
+  angles=c(0,90),
+  wavelengths=c(4,8),
+  dwt_levels=2
+)
+tex
+```
+
+Texture can complement color by describing organization rather than only average channel balance. It should not be added solely to increase the number of candidate predictors.
+
+# 11. Inspect the built-in workflow
+
+```{r workflow}
+wf <- pheno_workflow("leaf_health")
+wf
+```
+
+```{r pipeline}
+p <- pheno_pipeline(img,"leaf_health")
+p
+names(p$results)
+```
+
+The preset is inspectable. It is a reproducible starting point, not a claim of universal optimality.
+
+# 12. Override the preset explicitly
+
+```{r override}
+p2 <- pheno_pipeline(
+  img,
+  "leaf_health",
+  overrides=list(
+    segment=list(index="GLI",min_size=100),
+    rgb=list(indices=c("ExG","GLI","VARI","TGI")),
+    texture=list(methods=c("first_order","glcm"),levels=16)
+  )
+)
+p2$settings
+```
+
+Every override remains visible in the pipeline object.
+
+# 13. Sensitivity to segmentation threshold
+
+```{r sensitivity}
+base <- attr(pheno_segment(img,"ExG"),"threshold")
+th <- base + seq(-.08,.08,length.out=9)
+sens <- data.frame(
+ threshold=th,
+ leaf_fraction=vapply(th,function(z)mean(pheno_segment(img,"ExG",threshold=z,min_size=50)),numeric(1))
+)
+sens
+```
+
+If morphology or severity changes strongly across a narrow defensible range, report the sensitivity. Do not select a threshold because it maximizes a treatment p-value.
+
+# 14. QC before accepting a phenotype
+
+```{r qc}
+pheno_qc(img)
+pheno_qc(mask)
+```
+
+QC metrics are screening diagnostics. Exclusion thresholds must be calibrated to the acquisition protocol and not chosen because they remove inconvenient biological observations.
+
+# 15. Validate numerical truths
+
+```{r validate}
+pheno_validate("all")
+```
+
+Known-shape and known-severity checks verify numerical behavior separately from biological generalization.
+
+# 16. Freeze provenance
+
+```{r audit}
+a <- pheno_audit(p)
+a$R
+a$package
+a$settings
+```
+
+For file-based projects, add source-image hashes so the analysis can be tied to immutable inputs.
+
+# 17. Diagnostic figures
+
+```{r figures, fig.show='hold'}
+pheno_plot(img,"image")
+pheno_plot(mask,"mask")
+pheno_plot(img,"index",index="ExG")
+```
+
+A methods figure should show enough intermediate layers to reveal how the phenotype was obtained.
+
+# 18. Report skeleton
+
+```{r report, eval=FALSE}
+pheno_report(p,"leaf_health_report.md","Leaf health phenotyping")
+```
+
+# 19. Validation design for disease studies
+
+A credible workflow should include independent leaf and lesion annotation, a broad severity range, multiple symptom phenotypes where relevant, repeated acquisition, validation across dates/genotypes, agreement metrics rather than correlation alone, threshold sensitivity, explicit rules for chlorosis/necrosis/veins/senescence, and a frozen processing rule before confirmatory treatment inference.
+
+# 20. Minimal integrated script
+
+```{r minimal}
+img <- pheno_data("leaf_rgb")
+mask <- pheno_segment(img,"ExG","otsu",min_size=50)
+shape <- pheno_morphology(mask)
+disease <- pheno_disease(img,leaf_mask=mask,lesion_index="ExR",lesion_threshold=.15)
+texture <- pheno_texture(pheno_data("leaf_gray"),c("first_order","glcm","lbp"),mask=mask,levels=16)
+list(shape=shape,disease=disease$summary,texture=texture$results)
+```
+
+# 21. Interpretation boundary
+
+The synthetic output demonstrates software behavior. A biological statement such as “treatment increased disease severity” requires experimental data, independent units, and statistical analysis appropriate to the design. Image processing creates measurements; it does not replace experimental inference.
+
+# References

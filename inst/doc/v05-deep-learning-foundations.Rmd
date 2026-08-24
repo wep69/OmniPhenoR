@@ -1,0 +1,308 @@
+---
+title: "OmniPhenoR Deep-Learning Foundations for Plant Phenotyping"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
+bibliography: references.bib
+link-citations: true
+vignette: >
+  %\VignetteIndexEntry{OmniPhenoR Deep-Learning Foundations for Plant Phenotyping}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse=TRUE, comment="#>", fig.width=7, fig.height=5)
+library(OmniPhenoR)
+```
+
+# 1. Purpose
+
+OmniPhenoR 0.2.0 adds a learning-enabled layer without replacing the transparent image-processing core introduced in 0.1.0. The aim is not to make every plant image problem a deep-learning problem. The aim is to let a researcher move from classical segmentation to a trained model while preserving the same experimental identities, validation logic, output objects, uncertainty records, and downstream phenotyping functions.
+
+The guiding sequence is:
+
+**biological identity -> grouped data split -> augmentation policy -> model -> probability -> decision -> phenotype -> independent validation -> audit.**
+
+The package uses the R `torch` ecosystem when a neural model is required. `torch` and `torchvision` are optional dependencies. Classical RGB, morphology, disease, texture, spatial, QC, and reporting functions remain available without them.
+
+# 2. Why a model is not only a weights file
+
+A file of learned weights cannot, by itself, establish what a model means. A scientific model record should identify the task, architecture, class labels, preprocessing, training population, split strategy, random seed, software version, validation metrics, license, citation, and exact weights whenever possible.
+
+```{r registry-empty}
+pheno_model_registry()
+pheno_model_capabilities()
+```
+
+The second call distinguishes installation from scientific validation. If `torch` is installed, the capability is available. That does not imply that an untrained U-Net or CNN is useful for a crop, disease, camera, or field condition.
+
+# 3. Device resolution
+
+```{r device}
+pheno_device("auto")
+pheno_device("cpu")
+```
+
+`pheno_device("auto")` chooses CUDA only when the R `torch` runtime reports that CUDA is available. Otherwise it returns `"cpu"`. An explicit request for CUDA fails rather than silently switching to CPU. This makes compute provenance visible.
+
+# 4. Create an image-level dataset before splitting
+
+Repeated pixels from the same image are not independent training samples. Repeated images from the same plant may also be correlated. OmniPhenoR therefore creates a dataset at the image level and stores a biological grouping variable before any split.
+
+```{r dataset}
+img <- pheno_data("leaf_rgb")
+mask <- pheno_data("leaf_mask")
+
+images <- replicate(8, img, simplify=FALSE)
+masks <- replicate(8, mask, simplify=FALSE)
+plant_id <- rep(paste0("plant_", 1:4), each=2)
+
+ds <- pheno_dl_dataset(
+  images = images,
+  targets = masks,
+  ids = paste0("image_", seq_along(images)),
+  groups = plant_id,
+  task = "semantic_segmentation",
+  metadata = data.frame(
+    treatment = rep(c("control", "stress"), each=4),
+    acquisition = rep(c("day_1", "day_2"), 4)
+  )
+)
+
+ds
+```
+
+The important part is not that the teaching images are duplicated. They are synthetic examples used to expose the data structure. In a real study, `groups` should identify the unit whose information must not leak between training, tuning, and final evaluation.
+
+# 5. Group-aware splitting
+
+Data leakage is a major source of overoptimistic machine-learning results [@Kapoor2023_Leakage]. For plant phenotyping, leakage can occur when images from the same plant, plot, genotype, pot, acquisition session, or highly overlapping field region are placed in both training and evaluation sets.
+
+```{r split}
+sp <- pheno_dl_split(
+  ds,
+  proportions = c(train=.50, validation=.25, test=.25),
+  seed = 2026
+)
+sp
+
+intersect(sp$groups$train, sp$groups$validation)
+intersect(sp$groups$train, sp$groups$test)
+intersect(sp$groups$validation, sp$groups$test)
+```
+
+All three intersections should be empty. The user should choose the grouping level from the scientific deployment question. If the intended model will be used on new plants of the same genotype, `plant_id` may be suitable. If it will be used on unseen genotypes, genotype-level grouping is more informative. If it must generalize to another date or environment, the split should test that domain shift explicitly.
+
+# 6. Augmentation is part of the measurement model
+
+Image augmentation can reduce overfitting and increase invariance, but a transformation can also destroy the phenotype of interest [@Shorten2019_Augmentation]. A rotation may be acceptable for organ detection but inappropriate if leaf orientation itself is the trait. Strong color changes may be useful for structural recognition but scientifically unacceptable when the target is chlorosis or visible color.
+
+```{r augmentation-geometry}
+aug <- pheno_dl_augment(
+  img,
+  target = mask,
+  operations = c("flip_h", "rotate90"),
+  probability = 1,
+  seed = 13
+)
+
+aug$log
+identical(dim(aug$image)[1:2], dim(aug$target))
+```
+
+Photometric augmentation requires an explicit acknowledgement that the transformation may change a color phenotype.
+
+```{r augmentation-color}
+aug_color <- pheno_dl_augment(
+  img,
+  operations = "brightness",
+  probability = 1,
+  phenotype_preserving = FALSE,
+  seed = 14
+)
+aug_color$log
+```
+
+This deliberate friction is useful. It prevents a color-changing augmentation from being added accidentally to a pipeline whose outcome is itself based on color.
+
+# 7. Reference architectures
+
+U-Net introduced the contracting-path/expanding-path architecture that became a major reference for dense image segmentation [@Ronneberger2015_UNet]. OmniPhenoR supplies a compact U-Net-like model for teaching, testing, and small phenotyping studies.
+
+```{r unet, eval=FALSE}
+net_seg <- pheno_unet(
+  in_channels = 3,
+  out_channels = 2,
+  base_channels = 8,
+  dropout = 0.1
+)
+net_seg
+```
+
+The package also provides a compact CNN classifier.
+
+```{r cnn, eval=FALSE}
+net_cls <- pheno_cnn(
+  in_channels = 3,
+  classes = 2,
+  base_channels = 8,
+  dropout = 0.2
+)
+net_cls
+```
+
+These are reference architectures, not claims of best performance. A scientifically mature study should compare them with transparent classical baselines and, when justified, with stronger external architectures.
+
+# 8. Prediction can be tested without a neural runtime
+
+The prediction API accepts functions that return probabilities. This is useful for unit testing, for demonstrating the interface, and later for adapters to external backends.
+
+```{r function-model}
+mock_leaf_probability <- function(z) {
+  exg <- pheno_rgb_indices(z, "ExG")[, , 1]
+  plogis(20 * (exg - median(exg)))
+}
+
+pred <- pheno_segment_dl(
+  img,
+  model = mock_leaf_probability,
+  classes = c("background", "leaf"),
+  threshold = 0.5
+)
+
+pred
+range(pred$probability)
+summary(as.vector(pred$uncertainty))
+```
+
+The result retains the probability field, not only a hard mask. This distinction becomes important when the model is uncertain at lesion borders, overlapping organs, soil-vegetation transitions, or unusual symptoms.
+
+# 9. Unified prediction grammar
+
+```{r unified}
+p1 <- pheno_predict(
+  img,
+  model = function(z) c(healthy=.3, diseased=.7),
+  task = "classification",
+  classes = c("healthy", "diseased")
+)
+p1$prediction
+p1$probability
+
+p2 <- pheno_predict(
+  img,
+  model = mock_leaf_probability,
+  task = "semantic_segmentation",
+  classes = c("background", "leaf")
+)
+p2$engine
+```
+
+This grammar allows a future model backend to change without forcing downstream morphology, disease, uncertainty, or reporting code to be rewritten.
+
+# 10. Register a model with scientific metadata
+
+```{r register}
+rec <- pheno_model_register(
+  model_id = "soybean_leaf_demo_v1",
+  task = "semantic_segmentation",
+  architecture = "unet_small",
+  classes = c("background", "leaf"),
+  input_size = c(256, 256),
+  normalization = list(scale="unit_rgb"),
+  training_dataset = "synthetic teaching example",
+  engine = "torch",
+  seed = 2026,
+  device = "cpu",
+  loss = "cross_entropy",
+  optimizer = "Adam",
+  augmentation = list(operations=c("flip_h", "rotate90")),
+  validation_metrics = list(dice=NA_real_),
+  license = "teaching example only",
+  citation = "not applicable",
+  provenance = list(split_by="plant_id"),
+  overwrite = TRUE
+)
+rec
+pheno_model_registry("segment")
+```
+
+A real trained model should additionally record or hash the exact weights and document the population on which validation was performed.
+
+# 11. Save and reload metadata
+
+```{r roundtrip}
+f <- tempfile(fileext=".rds")
+pheno_model_save(rec, f, include_model=FALSE)
+loaded <- pheno_model_load(f, register=FALSE)
+loaded$model_id
+loaded$provenance
+unlink(f)
+```
+
+For long-term scientific archives, store the model record together with the weights, release tarball, training code, data manifest, and validation report.
+
+# 12. Reference training loop
+
+`pheno_train()` implements a transparent R `torch` reference trainer. It uses the group-aware split, fixed seeds, cross-entropy loss, Adam optimization, and one image per optimization step. It is intentionally readable rather than a replacement for all high-throughput training systems.
+
+```{r train, eval=FALSE}
+fit <- pheno_train(
+  ds,
+  split = sp,
+  architecture = "unet_small",
+  epochs = 20,
+  learning_rate = 1e-3,
+  base_channels = 8,
+  dropout = 0.1,
+  augmentation = list(
+    operations = c("flip_h", "flip_v", "rotate90"),
+    probability = 0.5
+  ),
+  device = "auto",
+  seed = 2026,
+  model_id = "soybean_leaf_unet_2026"
+)
+fit$history
+```
+
+The final test set should not be used to select epochs, architecture, augmentation, or thresholds. Those decisions belong to training and validation data. The clean test set is for final evaluation.
+
+# 13. Three distinct use cases
+
+## 13.1 Leaf-background segmentation
+
+Use semantic segmentation when each pixel should be assigned to leaf or background. Evaluate with overlap metrics and phenotype error.
+
+## 13.2 Disease classification
+
+Use image classification only when the scientific question is genuinely categorical, such as whether an organ is symptomatic. Do not replace quantitative lesion area with an arbitrary class unless the study question supports that abstraction.
+
+## 13.3 Disease segmentation
+
+For severity, a multiclass segmentation model can distinguish background, healthy tissue, and lesion. This allows severity to be computed from explicit areas and retains spatial information.
+
+# 14. Common mistakes
+
+1. Randomly splitting pixels from the same image into training and test sets.
+2. Splitting repeated images from one plant across data partitions.
+3. Applying strong color jitter while claiming to quantify color stress responses.
+4. Reporting a model file without class order, preprocessing, or software version.
+5. Treating an available GPU as evidence that a neural model is scientifically necessary.
+6. Reporting only accuracy for strongly imbalanced classes.
+7. Optimizing on the final test set.
+8. Converting probabilities to masks without retaining the threshold.
+9. Comparing a tuned neural model with an untuned or inappropriate classical baseline.
+10. Calling a model generalizable after testing only images from the same acquisition session.
+
+# 15. Reporting checklist
+
+For a learning-enabled phenotyping method, report the biological grouping used for splitting, number of independent groups in each partition, class definitions, preprocessing, augmentation, architecture, seed, optimizer/loss, stopping or epoch rule, threshold rule, probability calibration diagnostics when probabilities are interpreted, final held-out metrics, phenotype-level error, software/runtime versions, device, model/weights hash, and limits of the validation population.
+
+# 16. Final perspective
+
+Deep learning enters OmniPhenoR as one measurement engine within a larger phenotyping chain. The model is useful only when its data split matches the intended biological generalization, its transformations do not erase the target phenotype, its probabilities and decisions are auditable, and its outputs improve or stabilize the final phenotype on independent evidence.
+
+# References

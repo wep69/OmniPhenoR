@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>OmniPhenoR LeafMachine2 Integration: External Herbarium Workflows</title>
+  <style>
+html {
+color: #1a1a1a;
+background-color: #fdfdfd;
+}
+body {
+margin: 0 auto;
+max-width: 36em;
+padding-left: 50px;
+padding-right: 50px;
+padding-top: 50px;
+padding-bottom: 50px;
+hyphens: auto;
+overflow-wrap: break-word;
+text-rendering: optimizeLegibility;
+font-kerning: normal;
+}
+@media (max-width: 600px) {
+body {
+font-size: 0.9em;
+padding: 12px;
+}
+h1 {
+font-size: 1.8em;
+}
+}
+@media print {
+html {
+background-color: white;
+}
+body {
+background-color: transparent;
+color: black;
+font-size: 12pt;
+}
+p, h2, h3 {
+orphans: 3;
+widows: 3;
+}
+h2, h3, h4 {
+page-break-after: avoid;
+}
+}
+p {
+margin: 1em 0;
+}
+a {
+color: #1a1a1a;
+}
+a:visited {
+color: #1a1a1a;
+}
+img {
+max-width: 100%;
+}
+svg {
+height: auto;
+max-width: 100%;
+}
+h1, h2, h3, h4, h5, h6 {
+margin-top: 1.4em;
+}
+h5, h6 {
+font-size: 1em;
+font-style: italic;
+}
+h6 {
+font-weight: normal;
+}
+ol, ul {
+padding-left: 1.7em;
+margin-top: 1em;
+}
+li > ol, li > ul {
+margin-top: 0;
+}
+blockquote {
+margin: 1em 0 1em 1.7em;
+padding-left: 1em;
+border-left: 2px solid #e6e6e6;
+color: #606060;
+}
+code {
+font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+font-size: 85%;
+margin: 0;
+hyphens: manual;
+}
+pre {
+margin: 1em 0;
+overflow: auto;
+}
+pre code {
+padding: 0;
+overflow: visible;
+overflow-wrap: normal;
+}
+.sourceCode {
+background-color: transparent;
+overflow: visible;
+}
+hr {
+background-color: #1a1a1a;
+border: none;
+height: 1px;
+margin: 1em 0;
+}
+table {
+margin: 1em 0;
+border-collapse: collapse;
+width: 100%;
+overflow-x: auto;
+display: block;
+font-variant-numeric: lining-nums tabular-nums;
+}
+table caption {
+margin-bottom: 0.75em;
+}
+tbody {
+margin-top: 0.5em;
+border-top: 1px solid #1a1a1a;
+border-bottom: 1px solid #1a1a1a;
+}
+th {
+border-top: 1px solid #1a1a1a;
+padding: 0.25em 0.5em 0.25em 0.5em;
+}
+td {
+padding: 0.125em 0.5em 0.25em 0.5em;
+}
+header {
+margin-bottom: 4em;
+text-align: center;
+}
+#TOC li {
+list-style: none;
+}
+#TOC ul {
+padding-left: 1.3em;
+}
+#TOC > ul {
+padding-left: 0;
+}
+#TOC a:not(:hover) {
+text-decoration: none;
+}
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+
+div.csl-bib-body { }
+div.csl-entry {
+clear: both;
+margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+margin-left:2em;
+text-indent:-2em;
+}
+div.csl-left-margin {
+min-width:2em;
+float:left;
+}
+div.csl-right-inline {
+margin-left:2em;
+padding-left:1em;
+}
+div.csl-indent {
+margin-left: 2em;
+} </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">OmniPhenoR LeafMachine2 Integration: External
+Herbarium Workflows</h1>
+</header>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#purpose" id="toc-purpose">Purpose</a></li>
+<li><a href="#why-an-external-process-adapter" id="toc-why-an-external-process-adapter">1. Why an external-process
+adapter</a></li>
+<li><a href="#dry-run-first" id="toc-dry-run-first">2. Dry-run
+first</a></li>
+<li><a href="#configuration-discipline" id="toc-configuration-discipline">3. Configuration discipline</a></li>
+<li><a href="#importing-outputs" id="toc-importing-outputs">4. Importing
+outputs</a></li>
+<li><a href="#scale-and-physical-units" id="toc-scale-and-physical-units">7. Scale and physical units</a></li>
+<li><a href="#resource-planning" id="toc-resource-planning">8. Resource
+planning</a></li>
+<li><a href="#validation-strategy" id="toc-validation-strategy">9.
+Validation strategy</a></li>
+<li><a href="#common-mistakes" id="toc-common-mistakes">10. Common
+mistakes</a></li>
+<li><a href="#final-perspective" id="toc-final-perspective">Final
+perspective</a></li>
+</ul>
+</nav>
+<p><code>{r setup, include=FALSE} knitr::opts_chunk$set(collapse=TRUE, comment=&quot;#&gt;&quot;, fig.width=7, fig.height=5)</code></p>
+<h2 id="purpose">Purpose</h2>
+<p>LeafMachine2 is a modular computer-vision system designed for
+automated extraction of morphological information from digitized
+herbarium specimens <span class="citation" data-cites="Weaver2023_LeafMachine2">(<a href="#ref-Weaver2023_LeafMachine2" role="doc-biblioref">Weaver and
+Smith 2023</a>)</span>. Its installation, models, configuration files,
+and GPU dependencies form a substantial external system. OmniPhenoR
+therefore treats LeafMachine2 as an <strong>external executable
+workflow</strong>, not as an ordinary lightweight Python import.</p>
+<p><svg id="svg_3acd81aeff728a678117" width="1100" height="360" viewBox="0 0 1100 360"><rect width="1100" height="360" fill="white" /><text x="550" y="42" text-anchor="middle" font-family="Arial" font-size="28" font-weight="bold">LeafMachine2 as an isolated external workflow</text><defs><marker id="svg_3acd81aeff728a678117_b" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#25364a" /></marker></defs><g font-family="Arial" font-size="18" text-anchor="middle"><rect x="45" y="115" width="190" height="100" rx="14" fill="#eef4fb" stroke="#334e7d" stroke-width="2" /><text x="140" y="155" font-weight="bold">OmniPhenoR</text><text x="140" y="182">prepare inputs</text><rect x="325" y="92" width="285" height="146" rx="14" fill="#f7f2e8" stroke="#7a5c20" stroke-width="2" /><text x="468" y="132" font-weight="bold">External Python environment</text><text x="468" y="162">LeafMachine2 repository</text><text x="468" y="190">models + config + GPU</text><rect x="700" y="115" width="190" height="100" rx="14" fill="#eef7ef" stroke="#275d38" stroke-width="2" /><text x="795" y="155" font-weight="bold">Output files</text><text x="795" y="182">tables / images</text><rect x="945" y="115" width="120" height="100" rx="14" fill="#f3f3f3" stroke="#333" stroke-width="2" /><text x="1005" y="150" font-weight="bold">Canonical</text><text x="1005" y="176">objects</text></g><path d="M235 165 L315 165" stroke="#25364a" stroke-width="4" marker-end="url(#b)" /><path d="M610 165 L690 165" stroke="#25364a" stroke-width="4" marker-end="url(#b)" /><path d="M890 165 L935 165" stroke="#25364a" stroke-width="4" marker-end="url(#b)" /><text x="550" y="300" text-anchor="middle" font-family="Arial" font-size="18">Execution is explicit; environment conflicts stay outside the ordinary R package installation.</text></svg></p>
+<h2 id="why-an-external-process-adapter">1. Why an external-process
+adapter</h2>
+<p>LeafMachine2 may depend on a specific Python/PyTorch/CUDA combination
+and a repository-local configuration. Running it in a separate
+environment reduces conflicts with R <code>torch</code>, other Python
+packages, and unrelated project environments.</p>
+<p><code>{r status} pheno_leafmachine_status()</code></p>
+<p>A repository can be specified explicitly:</p>
+<p><code>{r status-path, eval=FALSE} pheno_leafmachine_status(&quot;D:/tools/LeafMachine2&quot;)</code></p>
+<h2 id="dry-run-first">2. Dry-run first</h2>
+<p>The runner is deliberately non-executing by default.</p>
+<p><code>{r dry-run} pheno_leafmachine_run(   path = tempdir(),   python = &quot;python&quot;,   execute = FALSE )</code></p>
+<p>For a real installation, inspect the returned command plan before
+setting <code>execute = TRUE</code>.</p>
+<p><code>{r execute, eval=FALSE} run &lt;- pheno_leafmachine_run(   path = &quot;D:/tools/LeafMachine2&quot;,   python = &quot;D:/tools/LeafMachine2/.venv_LM2/Scripts/python.exe&quot;,   execute = TRUE )</code></p>
+<h2 id="configuration-discipline">3. Configuration discipline</h2>
+<p>LeafMachine2 configurations should be treated as scientific inputs.
+Save the exact YAML used for each batch and compute a file hash. If the
+upstream program expects a repository-local configuration filename,
+preserve that behavior rather than inventing an undocumented
+command-line override.</p>
+<p>A recommended project structure is:</p>
+<pre class="text"><code>analysis/
+├── leafmachine/
+│   ├── configs/
+│   │   └── herbarium_batch_2026.yaml
+│   ├── input_manifest.csv
+│   ├── environment_report.md
+│   └── output/
+└── R/
+    └── import_leafmachine.R</code></pre>
+<h2 id="importing-outputs">4. Importing outputs</h2>
+<p>The importer searches CSV results and attempts to normalize
+recognizable box columns.</p>
+<p>```{r import-demo} f &lt;- tempfile(fileext = “.csv”)
+utils::write.csv( data.frame( class=“leaf”, confidence=.94, xmin=10,
+ymin=20, xmax=100, ymax=160 ), f, row.names=FALSE )</p>
+<p>out &lt;- pheno_leafmachine_import(f) out unlink(f)</p>
+<pre><code>
+If a recognized detection table is found, the result becomes a `pheno_detection`. Otherwise the importer returns the tabular outputs so the researcher can build a project-specific normalization layer.
+
+## 5. Do not over-normalize
+
+LeafMachine2 can produce measurements that have no direct equivalent in a simple bounding-box schema. Those results should remain available rather than being discarded merely to force every field into a canonical object.
+
+The adapter therefore follows a hierarchy:
+
+1. normalize when semantics are clear;
+2. preserve original fields when semantics are backend-specific;
+3. attach provenance linking the normalized result to the original output file.
+
+## 6. Herbarium measurement workflow
+
+```text
+specimen image
+    ↓
+LeafMachine2 external environment
+    ↓
+component detections / segmentations / scale
+    ↓
+raw LeafMachine2 tables
+    ↓
+pheno_leafmachine_import()
+    ↓
+canonical objects + preserved backend measurements
+    ↓
+experimental/taxonomic identity</code></pre>
+<h2 id="scale-and-physical-units">7. Scale and physical units</h2>
+<p>Herbarium images often include rulers or scale information. Do not
+mix pixel morphology from OmniPhenoR with physical measurements from
+LeafMachine2 unless the scale transformation is explicit and
+verified.</p>
+<p>If a conversion factor is imported, record:</p>
+<ul>
+<li>source ruler;</li>
+<li>units;</li>
+<li>pixels per unit;</li>
+<li>measurement method;</li>
+<li>confidence/QC state.</li>
+</ul>
+<h2 id="resource-planning">8. Resource planning</h2>
+<p>Large herbarium batches can be RAM- and GPU-intensive. This is
+another reason not to execute LeafMachine2 during package checks or
+vignette rendering. Documentation uses frozen compact outputs; full
+reproduction is a developer/research operation.</p>
+<h2 id="validation-strategy">9. Validation strategy</h2>
+<p>A defensible study should include manually measured or independently
+annotated specimens covering:</p>
+<ul>
+<li>small and large leaves;</li>
+<li>overlapping leaves;</li>
+<li>fragmented specimens;</li>
+<li>labels or archival objects near leaves;</li>
+<li>different ruler styles;</li>
+<li>different institutions/scanners;</li>
+<li>damaged or folded specimens.</li>
+</ul>
+<p>Validation should target the final trait, not only component
+detection.</p>
+<h2 id="common-mistakes">10. Common mistakes</h2>
+<ul>
+<li>Assuming a detected repository implies a working CUDA/PyTorch
+environment.</li>
+<li>Updating LeafMachine2 without freezing the configuration and model
+state used for a study.</li>
+<li>Dropping backend-specific measurements during import.</li>
+<li>Mixing measurements from different scale-calibration routes without
+audit.</li>
+<li>Running a large external pipeline automatically as part of vignette
+generation.</li>
+</ul>
+<h2 id="final-perspective">Final perspective</h2>
+<p>The LeafMachine2 integration is deliberately conservative. OmniPhenoR
+coordinates execution, import, normalization, identity, and provenance
+while leaving the specialist herbarium pipeline in its own
+environment.</p>
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list">
+<div id="ref-Weaver2023_LeafMachine2" class="csl-entry" role="listitem">
+Weaver, William N., and Stephen A. Smith. 2023. <span>“From Leaves to
+Labels: Building Modular Machine Learning Networks for Rapid Herbarium
+Specimen Analysis with LeafMachine2.”</span> <em>Applications in Plant
+Sciences</em> 11 (5): e11548. <a href="https://doi.org/10.1002/aps3.11548">https://doi.org/10.1002/aps3.11548</a>.
+</div>
+</div>
+</body>
+</html>

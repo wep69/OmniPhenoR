@@ -1,0 +1,12 @@
+/doc/
+/Meta/
+/pkgdown/
+*.tar.gz
+*.Rcheck/
+.Rproj.user
+tests/testthat/_snaps
+tests/testthat/_problems
+testthat-problems.rds
+validation_*.log
+validation_*.out
+validation_*.err

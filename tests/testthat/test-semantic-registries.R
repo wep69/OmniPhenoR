@@ -1,0 +1,20 @@
+test_that("semantic constructors and experiment registry work", {
+  v <- pheno_variable("v1","plant height","ruler","continuous","cm")
+  g <- pheno_germplasm("g1","Cultivar A","Zea mays")
+  s <- pheno_sensor("s1","RGB camera")
+  e <- pheno_experiment("d")
+  e <- pheno_register(e,"variable",v)
+  e <- pheno_register(e,"germplasm",g)
+  e <- pheno_register(e,"sensor",s)
+  expect_equal(nrow(e$variables),1)
+  expect_equal(nrow(e$germplasm),1)
+  expect_equal(nrow(e$sensors),1)
+})
+
+test_that("units, access policies, people and licenses are explicit", {
+  expect_true(all(pheno_unit_validate(c("cm","cm2","1"))$recognized))
+  expect_false(pheno_unit_validate("mystery")$recognized)
+  expect_equal(pheno_access_policy("restricted")$policy,"restricted")
+  expect_equal(pheno_person("p","A",role="analyst")$role,"analyst")
+  expect_equal(pheno_license("cc","CC BY 4.0",applies_to="data")$applies_to,"data")
+})
