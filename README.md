@@ -133,5 +133,7 @@ Frozen artifact:
 | File | `OmniPhenoR_1.0.0.tar.gz` |
 | SHA-256 | `19f19ebbe353d6cab20430534d13058a762504531a2900879fb9bf166af89172` |
 
-See `FREEZE_1.0.0.md`, `NEWS.md`, `MIGRATION_TO_1.0.md` and
-`INTEGRATED_VALIDATION_0.1_TO_1.0.md` for details.
+See [`dev-docs/FREEZE_1.0.0.md`](dev-docs/FREEZE_1.0.0.md), [NEWS.md](NEWS.md),
+[`dev-docs/MIGRATION_TO_1.0.md`](dev-docs/MIGRATION_TO_1.0.md) and
+[`dev-docs/INTEGRATED_VALIDATION_0.1_TO_1.0.md`](dev-docs/INTEGRATED_VALIDATION_0.1_TO_1.0.md)
+for details.

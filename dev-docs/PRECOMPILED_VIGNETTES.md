@@ -141,13 +141,13 @@ Precompiled vignettes must remain available through the standard R interface.
 
 The installed package should support:
 
-```r
+```
 vignette(package = "PackageName")
 ```
 
 and:
 
-```r
+```
 vignette(
   "v00-foundations-to-advanced-tutorial",
   package = "PackageName"
@@ -829,7 +829,7 @@ must be performed before declaring the release frozen.
 
 After installing the final package tarball into a clean library, explicitly verify:
 
-```r
+```
 vignette(package = "PackageName")
 ```
 
@@ -837,7 +837,7 @@ and open several representative vignettes.
 
 At minimum verify:
 
-```r
+```
 vignette("v00-foundations-to-advanced-tutorial", package = "PackageName")
 ```
 
@@ -933,7 +933,7 @@ remotes::install_github(
 
 Then:
 
-```r
+```
 vignette(package = "PackageName")
 ```
 

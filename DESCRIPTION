@@ -51,7 +51,7 @@ Suggests:
     DBI,
     duckdb,
     httr2
-URL: https://github.com/wep69/OmniPhenoR
+URL: https://wep69.github.io/OmniPhenoR/, https://github.com/wep69/OmniPhenoR
 BugReports: https://github.com/wep69/OmniPhenoR/issues
 VignetteBuilder: knitr
 Config/testthat/edition: 3
