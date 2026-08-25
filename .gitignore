@@ -10,3 +10,5 @@ testthat-problems.rds
 validation_*.log
 validation_*.out
 validation_*.err
+
+/docs/
