@@ -47,6 +47,7 @@ pheno_instances <- function(masks,classes=NULL,confidence=NULL,image_id=NULL,eng
   structure(list(data=tibble::as_tibble(dat),masks=masks,image_id=image_id,engine=engine,model_id=model_id,image_size=dims[[1]],provenance=c(provenance,list(created=format(Sys.time(),tz="UTC",usetz=TRUE)))),class="pheno_instances")
 }
 
+#' @rdname pheno-print-core
 #' @export
 print.pheno_instances <- function(x,...) {
   cat("<pheno_instances>\n  instances:",length(x$masks),"\n  engine:",x$engine,"\n")

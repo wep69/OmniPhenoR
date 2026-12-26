@@ -63,5 +63,6 @@ pheno_disease <- function(x = NULL, leaf_mask = NULL, lesion_mask = NULL,
   ), class="pheno_disease")
 }
 
+#' @rdname pheno-print-core
 #' @export
 print.pheno_disease <- function(x, ...) { print(x$summary); invisible(x) }

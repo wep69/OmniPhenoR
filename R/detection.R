@@ -99,6 +99,7 @@ pheno_detection <- function(data, image_size=NULL, image_id=NULL, engine="native
             class="pheno_detection")
 }
 
+#' @rdname pheno-print-core
 #' @export
 print.pheno_detection <- function(x, ...) {
   cat("<pheno_detection>\n  objects:", nrow(x$data), "\n  engine:", x$engine, "\n")

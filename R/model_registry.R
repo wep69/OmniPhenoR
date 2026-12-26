@@ -217,6 +217,7 @@ pheno_model_load <- function(path, register = TRUE, overwrite = FALSE) {
   rec
 }
 
+#' @rdname pheno-print-core
 #' @export
 print.pheno_model_record <- function(x, ...) {
   cat("<pheno_model_record>", x$model_id, "\n")

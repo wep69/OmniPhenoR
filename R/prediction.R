@@ -52,6 +52,7 @@ pheno_prediction <- function(prediction, probability = NULL, uncertainty = NULL,
   ), class = "pheno_prediction")
 }
 
+#' @rdname pheno-print-core
 #' @export
 print.pheno_prediction <- function(x, ...) {
   cat("<pheno_prediction>\n")
@@ -151,7 +152,7 @@ print.pheno_prediction <- function(x, ...) {
 #' }
 #' p1 <- pheno_segment_dl(img, mock); mean(p1$mask)
 #' p2 <- pheno_segment_dl(img, mock, classes = c("background", "leaf"), threshold = .7)
-#' if (requireNamespace("torch", quietly = TRUE)) {
+#' if (OmniPhenoR:::.pheno_torch_runtime_ok()) {
 #'   net <- pheno_unet(3, 2, base_channels = 4)
 #'   p3 <- pheno_segment_dl(img, net, classes = c("background", "leaf"), device = "cpu")
 #' }
@@ -248,7 +249,8 @@ pheno_segment_dl <- function(x, model, classes = NULL, threshold = 0.5,
 #' fun <- function(z) c(healthy = .25, diseased = .75)
 #' c1 <- pheno_classify_dl(img, fun); c1$prediction
 #' c2 <- pheno_classify_dl(img, fun, classes = c("healthy", "diseased"), qc = FALSE)
-#' if (requireNamespace("torch", quietly = TRUE)) {
+#' # Runs only when the torch runtime (Lantern) works; otherwise skipped.
+#' if (OmniPhenoR:::.pheno_torch_runtime_ok()) {
 #'   net <- pheno_cnn(3, 2, base_channels = 4)
 #'   c3 <- pheno_classify_dl(img, net, classes = c("healthy", "diseased"), device = "cpu")
 #' }

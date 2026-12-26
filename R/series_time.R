@@ -63,6 +63,7 @@ pheno_series <- function(data, id, time, trait, value, unit = NULL, group = NULL
   out
 }
 
+#' @rdname pheno-print-core
 #' @export
 print.pheno_series <- function(x, ...) {
   spec <- attr(x, "pheno_series_columns")

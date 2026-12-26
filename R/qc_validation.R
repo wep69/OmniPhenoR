@@ -77,7 +77,7 @@ pheno_validate <- function(scope=c("all","rgb","morphology","disease","texture",
   }
   if(scope%in%c("all","morphology")){
     m<-matrix(FALSE,20,20);m[6:15,6:15]<-TRUE;z<-pheno_morphology(m,connectivity=4)
-    add("morphology","square area",z$area_px,100,0);add("morphology","square perimeter",z$perimeter_px,40,0)
+    add("morphology","square area",z$area_px,100,0);add("morphology","square perimeter (Crofton)",z$perimeter_px,37.59,0.5)
     rect<-pheno_validation_data("geometry")$rectangle;zr<-pheno_morphology(rect,connectivity=4);add("morphology","frozen rectangle area",zr$area_px,1200,0)
   }
   if(scope%in%c("all","disease")){

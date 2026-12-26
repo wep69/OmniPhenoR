@@ -51,6 +51,7 @@ pheno_texture <- function(x, methods=c("first_order","glcm","glrlm","lbp","hog",
                  provenance=list(engine="native",timestamp=format(Sys.time(),tz="UTC",usetz=TRUE))),class="pheno_texture")
 }
 
+#' @rdname pheno-print-core
 #' @export
 print.pheno_texture <- function(x,...) {
   cat("<pheno_texture>\n  methods:",paste(names(x$results),collapse=", "),"\n")

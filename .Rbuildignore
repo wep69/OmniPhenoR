@@ -19,3 +19,5 @@
 ^INTEGRATED_VALIDATION_0[.]1_TO_1[.]0[.]md$
 ^MIGRATION_TO_1[.]0[.]md$
 ^dev-docs$
+^_pkgdown[.]yml$
+^vignettes/.*[.]html$

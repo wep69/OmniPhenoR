@@ -26,6 +26,7 @@ pheno_functional <- function(data,id,time,value,grid=NULL,method=c("linear","nea
   structure(list(matrix=mat,grid=grid,id=id,time=time,value=value,method=method),class="pheno_functional")
 }
 
+#' @rdname pheno-print-core
 #' @export
 print.pheno_functional <- function(x,...) {cat("<pheno_functional>\n  subjects:",nrow(x$matrix),"\n  grid points:",ncol(x$matrix),"\n");invisible(x)}
 

@@ -57,6 +57,7 @@ pheno_experiment <- function(study, title = study, root = NULL, metadata = list(
   ), class = "pheno_experiment")
 }
 
+#' @rdname pheno-print-core
 #' @export
 print.pheno_experiment <- function(x, ...) {
   cat("<pheno_experiment>", x$study, "\n")
@@ -270,7 +271,8 @@ pheno_storage <- function(backend=c("memory","rds","csv","parquet","duckdb"),roo
 #' @examples
 #' p<-tempfile(fileext=".rds");pheno_table_write(data.frame(x=1:3),p,"rds")
 #' p2<-tempfile(fileext=".csv");pheno_table_write(data.frame(x=1:3),p2,"csv")
-#' \dontrun{pheno_table_write(data.frame(x=1:3),tempfile(fileext=".parquet"),"parquet")}
+#' if (requireNamespace("arrow", quietly = TRUE))
+#'   pheno_table_write(data.frame(x=1:3),tempfile(fileext=".parquet"),"parquet")
 pheno_table_write <- function(x,path,backend=c("rds","csv","parquet")){
   backend<-match.arg(backend);if(backend=="rds")saveRDS(x,path)else if(backend=="csv")utils::write.csv(x,path,row.names=FALSE)else{if(!requireNamespace("arrow",quietly=TRUE))stop("Optional package 'arrow' is required.",call.=FALSE);arrow::write_parquet(x,path)};invisible(path)
 }
@@ -284,7 +286,10 @@ pheno_table_write <- function(x,path,backend=c("rds","csv","parquet")){
 #' p<-tempfile(fileext=".rds");saveRDS(data.frame(x=1:3),p);pheno_table_read(p,"rds")
 #' p2<-tempfile(fileext=".csv");utils::write.csv(data.frame(x=1:3),p2,row.names=FALSE)
 #' pheno_table_read(p2,"csv")
-#' \dontrun{pheno_table_read("traits.parquet","parquet")}
+#' if (requireNamespace("arrow", quietly = TRUE)) {
+#'   pp<-tempfile(fileext=".parquet")
+#'   pheno_table_write(data.frame(x=1:3),pp,"parquet"); pheno_table_read(pp,"parquet")
+#' }
 pheno_table_read <- function(path,backend=c("rds","csv","parquet")){
   backend<-match.arg(backend);if(backend=="rds")readRDS(path)else if(backend=="csv")utils::read.csv(path,stringsAsFactors=FALSE)else{if(!requireNamespace("arrow",quietly=TRUE))stop("Optional package 'arrow' is required.",call.=FALSE);arrow::read_parquet(path)}
 }
@@ -295,9 +300,14 @@ pheno_table_read <- function(path,backend=c("rds","csv","parquet")){
 #' @return DBI connection.
 #' @export
 #' @examples
-#' \dontrun{con <- pheno_db(":memory:"); DBI::dbDisconnect(con, shutdown=TRUE)}
-#' \dontrun{con <- pheno_db(tempfile(fileext=".duckdb"))}
-#' \dontrun{pheno_db(":memory:",read_only=FALSE)}
+#' if (requireNamespace("duckdb", quietly = TRUE) &&
+#'     requireNamespace("DBI", quietly = TRUE)) {
+#'   con <- pheno_db(":memory:"); DBI::dbDisconnect(con, shutdown=TRUE)
+#'   con <- pheno_db(tempfile(fileext=".duckdb"))
+#'   DBI::dbDisconnect(con, shutdown=TRUE)
+#'   con <- pheno_db(":memory:", read_only=FALSE)
+#'   DBI::dbDisconnect(con, shutdown=TRUE)
+#' }
 pheno_db <- function(path=":memory:",read_only=FALSE){if(!requireNamespace("duckdb",quietly=TRUE)||!requireNamespace("DBI",quietly=TRUE))stop("Optional packages 'duckdb' and 'DBI' are required.",call.=FALSE);DBI::dbConnect(duckdb::duckdb(),dbdir=path,read_only=read_only)}
 
 #' Query a phenotype table with simple filters
@@ -410,8 +420,11 @@ pheno_migrate <- function(experiment,to="0.5"){from<-experiment$schema_version;e
 #' p<-tempfile(fileext=".csv")
 #' utils::write.csv(data.frame(x=1:3),p,row.names=FALSE)
 #' pheno_dataset(p,"csv")
-#' \dontrun{pheno_dataset("traits/","parquet")}
-#' \dontrun{pheno_dataset("traits.parquet","parquet")}
+#' if (requireNamespace("arrow", quietly = TRUE)) {
+#'   pp<-tempfile(fileext=".parquet")
+#'   pheno_table_write(data.frame(x=1:3),pp,"parquet")
+#'   pheno_dataset(pp,"parquet")
+#' }
 pheno_dataset <- function(path,backend=c("parquet","csv")){backend<-match.arg(backend);if(backend=="csv")return(utils::read.csv(path,stringsAsFactors=FALSE));if(!requireNamespace("arrow",quietly=TRUE))stop("Optional package 'arrow' is required.",call.=FALSE);arrow::open_dataset(path,format="parquet")}
 
 #' Register an R table with DuckDB
@@ -422,10 +435,14 @@ pheno_dataset <- function(path,backend=c("parquet","csv")){backend<-match.arg(ba
 #' @return `TRUE` invisibly.
 #' @export
 #' @examples
-#' \dontrun{con<-pheno_db();pheno_db_register(con,"traits",data.frame(x=1:3));D
-#'     BI::dbDisconnect(con,shutdown=TRUE)}
-#' \dontrun{pheno_db_register(con,"traits",data.frame(x=1:3),overwrite=TRUE)}
-#' \dontrun{pheno_db_query(con,"SELECT * FROM traits")}
+#' if (requireNamespace("duckdb", quietly = TRUE) &&
+#'     requireNamespace("DBI", quietly = TRUE)) {
+#'   con<-pheno_db()
+#'   pheno_db_register(con,"traits",data.frame(x=1:3))
+#'   pheno_db_register(con,"traits",data.frame(x=1:3),overwrite=TRUE)
+#'   pheno_db_query(con,"SELECT * FROM traits")
+#'   DBI::dbDisconnect(con,shutdown=TRUE)
+#' }
 pheno_db_register <- function(con,name,data,overwrite=TRUE){if(!requireNamespace("DBI",quietly=TRUE))stop("DBI required.",call.=FALSE);DBI::dbWriteTable(con,name,data,overwrite=overwrite);invisible(TRUE)}
 
 #' Query DuckDB/DBI connection
@@ -434,11 +451,13 @@ pheno_db_register <- function(con,name,data,overwrite=TRUE){if(!requireNamespace
 #' @return Tibble.
 #' @export
 #' @examples
-#' \dontrun{
+#' if (requireNamespace("duckdb", quietly = TRUE) &&
+#'     requireNamespace("DBI", quietly = TRUE)) {
 #'   con<-pheno_db()
+#'   pheno_db_register(con,"traits",data.frame(x=1:3))
 #'   pheno_db_query(con,"SELECT 1 AS x")
+#'   pheno_db_query(con,"SELECT COUNT(*) AS n FROM traits")
+#'   pheno_db_query(con,"SELECT * FROM traits LIMIT 5")
 #'   DBI::dbDisconnect(con,shutdown=TRUE)
 #' }
-#' \dontrun{pheno_db_query(con,"SELECT COUNT(*) AS n FROM traits")}
-#' \dontrun{pheno_db_query(con,"SELECT * FROM traits LIMIT 5")}
 pheno_db_query <- function(con,sql){if(!requireNamespace("DBI",quietly=TRUE))stop("DBI required.",call.=FALSE);tibble::as_tibble(DBI::dbGetQuery(con,sql))}

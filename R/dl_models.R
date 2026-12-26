@@ -8,7 +8,7 @@
 #' @examples
 #' pheno_device("auto")
 #' pheno_device("cpu")
-#' if (requireNamespace("torch", quietly = TRUE)) pheno_device("auto")
+#' if (OmniPhenoR:::.pheno_torch_runtime_ok()) pheno_device("auto")
 pheno_device <- function(device = c("auto", "cpu", "cuda")) {
   device <- match.arg(device)
   if (device == "cpu") return("cpu")
@@ -17,7 +17,7 @@ pheno_device <- function(device = c("auto", "cpu", "cuda")) {
     if (!isTRUE(torch::cuda_is_available())) stop("CUDA is not available to torch on this machine.", call. = FALSE)
     return("cuda")
   }
-  if (.pheno_pkg_available("torch") && isTRUE(tryCatch(torch::cuda_is_available(), error = function(e) FALSE))) "cuda" else "cpu"
+  if (.pheno_torch_runtime_ok() && isTRUE(tryCatch(torch::cuda_is_available(), error = function(e) FALSE))) "cuda" else "cpu"
 }
 
 #' Deep-learning capability summary
@@ -30,7 +30,7 @@ pheno_device <- function(device = c("auto", "cpu", "cuda")) {
 #' subset(pheno_model_capabilities(), available)
 #' pheno_model_capabilities()[, c("capability", "status")]
 pheno_model_capabilities <- function() {
-  has_torch <- .pheno_pkg_available("torch")
+  has_torch <- .pheno_torch_runtime_ok()
   has_tv <- .pheno_pkg_available("torchvision")
   cuda <- has_torch && isTRUE(tryCatch(torch::cuda_is_available(), error = function(e) FALSE))
   tibble::tibble(
@@ -41,8 +41,30 @@ pheno_model_capabilities <- function() {
   )
 }
 
+# TRUE only when the torch *runtime* (Lantern) actually works, not merely
+# when the R package namespace loads: on machines where torch is installed
+# without Lantern (or with a broken DLL), requireNamespace() passes and the
+# first tensor/model call aborts. Probing never installs anything.
+.pheno_torch_runtime_ok <- function() {
+  if (!.pheno_pkg_available("torch")) return(FALSE)
+  isTRUE(tryCatch({
+    if ("torch_is_installed" %in% getNamespaceExports("torch") &&
+        !isTRUE(torch::torch_is_installed())) return(FALSE)
+    probe <- torch::torch_tensor(1)
+    isTRUE(all.equal(as.numeric(as.array(probe)), 1))
+  }, error = function(e) FALSE))
+}
+
 .pheno_torch_required <- function() {
-  if (!.pheno_pkg_available("torch")) stop("This operation requires the optional R package 'torch'.", call. = FALSE)
+  if (!.pheno_pkg_available("torch"))
+    stop("This operation requires the optional R package 'torch'.",
+         call. = FALSE)
+  if (!.pheno_torch_runtime_ok())
+    stop(paste0("The R package 'torch' is installed but its runtime ",
+                "(Lantern) is not functional on this machine; ",
+                "OmniPhenoR will not install it automatically. ",
+                "Install the torch runtime (torch::install_torch()) ",
+                "or use a function model."), call. = FALSE)
   invisible(TRUE)
 }
 
@@ -85,7 +107,7 @@ pheno_model_capabilities <- function() {
 #' Biomedical Image Segmentation. *Lecture Notes in Computer Science* 9351:
 #' 234-241. \doi{10.1007/978-3-319-24574-4_28}.
 #' @examples
-#' if (requireNamespace("torch", quietly = TRUE)) {
+#' if (OmniPhenoR:::.pheno_torch_runtime_ok()) {
 #'   m1 <- pheno_unet(in_channels = 3, out_channels = 2, base_channels = 4)
 #'   m2 <- pheno_unet(in_channels = 1, out_channels = 3, base_channels = 4, dropout = 0.1)
 #'   class(m1)
@@ -135,7 +157,7 @@ pheno_unet <- function(in_channels = 3L, out_channels = 2L, base_channels = 16L,
 #' @return A torch module.
 #' @export
 #' @examples
-#' if (requireNamespace("torch", quietly = TRUE)) {
+#' if (OmniPhenoR:::.pheno_torch_runtime_ok()) {
 #'   c1 <- pheno_cnn(in_channels = 3, classes = 2, base_channels = 4)
 #'   c2 <- pheno_cnn(in_channels = 1, classes = 3, base_channels = 4, dropout = .2)
 #'   class(c1)

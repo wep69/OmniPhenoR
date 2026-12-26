@@ -98,6 +98,7 @@ pheno_segment <- function(x, index = "ExG", threshold = "otsu",
   mask
 }
 
+#' @rdname pheno-print-core
 #' @export
 print.pheno_mask <- function(x, ...) {
   cat("<pheno_mask>", nrow(x), "x", ncol(x), "\n")

@@ -58,14 +58,16 @@ pheno_rgb_catalog <- function(family = NULL) {
       "(G^2-RB)/(G^2+RB)","(G^2-R^2)/(G^2+R^2)","-0.5[190(R-G)-120(R-B)]","0.441R-0.811G+0.385B+18.78745",
       "G/(R^0.667 B^0.333)","0.994(R-B)+0.961(G-B)+0.914(G-R)","25VARI+1.25",
       "(2R-G-B)/(G-B)","R^2/(B G^3)","2(R-G-B)/(G-B)","(R-B)/R","atan(2(R-G-B)/(30.5(G-B)))",
-      "1.4(2R-2B)/(2R-G-2B+255*0.4)","ExG+CIVE+ExGR+VEG","0.36ExG+0.47CIVE+0.17VEG"
+      "1.4(2R-2B)/(2R-G-2B+255*0.4)",
+      "ExG+CIVE/255+ExGR+VEG[Ru,Bu floored at 1/255]",
+      "0.36ExG+0.47(CIVE/255)+0.17VEG[Ru,Bu floored at 1/255]"
     ),
     scaling = c(
       "native","native","native","invariant","invariant","invariant","native","unit","invariant","native","unit","unit","unit",
       rep("native",6), rep("invariant",6),
       "invariant","invariant","invariant","invariant","byte","invariant","invariant","invariant","invariant","invariant","invariant","invariant","invariant",
       "invariant","invariant","invariant","invariant","invariant","invariant","invariant","invariant","unit","byte","invariant","byte","invariant",
-      "byte","byte","byte","invariant","byte","byte","mixed","mixed"
+      "byte","byte","byte","invariant","byte","byte","unit","unit"
     ),
     canonical = c(rep(TRUE,31), FALSE, rep(TRUE,27)),
     alias_of = c(rep(NA_character_,31), "NGRDI", rep(NA_character_,27)),
@@ -102,6 +104,31 @@ pheno_rgb_catalog <- function(family = NULL) {
 #' The registry deliberately includes several historical color indices whose
 #' numerical magnitude depends on image scaling. Use the catalog's `scaling`
 #' field when comparing studies.
+#'
+#' `CIVE` itself keeps its historical byte-scale definition
+#' (`0.441R - 0.811G + 0.385B + 18.78745` on 0--255 channels, magnitude of
+#' order 100). The composite indices `COM1` and `COM2`, however, combine
+#' `CIVE` with the unit-scale indices `ExG`, `ExGR`, and `VEG`; adding the
+#' byte-scale `CIVE` directly would let it swamp the other terms by two
+#' orders of magnitude. `COM1`/`COM2` therefore use the unit-scale
+#' normalisation `CIVE/255 = 0.441r - 0.811g + 0.385b + 18.78745/255`
+#' (with `r`, `g`, `b` the 0--1 channels), so every term is of order 1 and
+#' the composites are representation-consistent between unit and byte
+#' inputs. Values of `COM1`/`COM2` are not comparable with software that
+#' sums the unnormalised byte-scale `CIVE`.
+#'
+#' The `VEG` term inside `COM1`/`COM2` is likewise guarded against its
+#' singularity: standalone `VEG = G/(R^0.667 B^0.333)` diverges as `R` or
+#' `B` approaches zero (a pixel with `B = 0` gives `VEG` of order
+#' 1e4--1e9 depending on `eps`), which would swamp every other composite
+#' term. Only inside the composites, the normalised (0--1) denominator
+#' channels are floored at one quantisation step of an 8-bit image,
+#' `VEG_q = Gu/(max(Ru, 1/255)^0.667 * max(Bu, 1/255)^0.333)`, so the term
+#' is bounded (`VEG_q <= 255` for `Gu <= 1`, attained only at
+#' `Ru = Bu = 0`) and representation-consistent between unit and byte
+#' inputs. Standalone `VEG` keeps its original unfloored definition; only
+#' the composite term is floored, and `COM1`/`COM2` are therefore not
+#' comparable with software that inserts the raw singular `VEG`.
 #' @export
 #' @examples
 #' img <- pheno_data("leaf_rgb")
@@ -179,8 +206,18 @@ pheno_rgb_indices <- function(x, indices = "all", scale = c("auto","unit","byte"
   vals$CI <- .pheno_safe_div(Rb-Bb,Rb,eps)
   vals$OHI <- atan(.pheno_safe_div(2*(Rb-Gb-Bb),30.5*(Gb-Bb),eps))
   vals$TCVI <- .pheno_safe_div(1.4*(2*Rb-2*Bb),2*Rb-Gb-2*Bb+255*0.4,eps)
-  vals$COM1 <- vals$ExG+vals$CIVE+vals$ExGR+vals$VEG
-  vals$COM2 <- 0.36*vals$ExG+0.47*vals$CIVE+0.17*vals$VEG
+  # COM1/COM2 combine CIVE with unit-scale indices (ExG, ExGR, VEG), so CIVE
+  # must enter on the unit scale (CIVE/255); the byte-scale CIVE (order 100)
+  # would otherwise dominate the composite. CIVE itself stays byte-scale.
+  # The VEG term is floored the same way: raw VEG diverges when R or B is 0
+  # (order 1e4-1e9 at eps = 1e-12), so inside the composites only, the
+  # normalised denominator channels are floored at the 8-bit quantisation
+  # step 1/255. VEG_q is then bounded by 255 * Gu (<= 255 for Gu <= 1).
+  # Standalone VEG above keeps its original unfloored definition.
+  cive_unit <- vals$CIVE/255
+  veg_q <- Gu / (pmax(Ru, 1/255)^0.667 * pmax(Bu, 1/255)^0.333)
+  vals$COM1 <- vals$ExG+cive_unit+vals$ExGR+veg_q
+  vals$COM2 <- 0.36*vals$ExG+0.47*cive_unit+0.17*veg_q
   catalog_names <- .pheno_rgb_catalog_data()$index
   if (length(indices)==1L && identical(indices,"all")) indices <- catalog_names
   unknown <- setdiff(indices,names(vals))

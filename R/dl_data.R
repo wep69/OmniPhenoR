@@ -49,6 +49,7 @@ pheno_dl_dataset <- function(images, targets = NULL, ids = NULL, groups = NULL,
   ), class = "pheno_dl_dataset")
 }
 
+#' @rdname pheno-print-core
 #' @export
 print.pheno_dl_dataset <- function(x, ...) {
   cat("<pheno_dl_dataset>\n")
@@ -146,6 +147,7 @@ pheno_dl_split <- function(x, group = NULL, proportions = c(train = 0.70, valida
   )), class = "pheno_split")
 }
 
+#' @rdname pheno-print-core
 #' @export
 print.pheno_split <- function(x, ...) {
   cat("<pheno_split> group-aware\n")

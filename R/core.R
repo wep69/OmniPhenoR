@@ -26,6 +26,7 @@ pheno_project <- function(study, metadata = list(), design = NULL, root = NULL) 
   ), class = "pheno_project")
 }
 
+#' @rdname pheno-print-core
 #' @export
 print.pheno_project <- function(x, ...) {
   cat("<pheno_project>", x$study, "\n")

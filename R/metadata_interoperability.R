@@ -145,9 +145,11 @@ pheno_register <- function(experiment,what=c("variable","germplasm","location","
 #' @return JSON text invisibly or character string.
 #' @export
 #' @examples
-#' \dontrun{pheno_to_json(pheno_experiment("demo"))}
-#' \dontrun{pheno_to_json(pheno_experiment("demo"),tempfile(fileext=".json"))}
-#' \dontrun{pheno_from_json(pheno_to_json(pheno_experiment("demo"))) }
+#' if (requireNamespace("jsonlite", quietly = TRUE)) {
+#'   pheno_to_json(pheno_experiment("demo"))
+#'   pheno_to_json(pheno_experiment("demo"),tempfile(fileext=".json"))
+#'   pheno_from_json(pheno_to_json(pheno_experiment("demo")))
+#' }
 pheno_to_json <- function(experiment,path=NULL,pretty=TRUE){if(!requireNamespace("jsonlite",quietly=TRUE))stop("Optional package 'jsonlite' is required.",call.=FALSE);txt<-jsonlite::toJSON(unclass(experiment),auto_unbox=TRUE,pretty=pretty,null="null",na="null");if(is.null(path))return(txt);writeLines(txt,path,useBytes=TRUE);invisible(path)}
 
 #' Import experiment metadata from JSON
@@ -155,9 +157,12 @@ pheno_to_json <- function(experiment,path=NULL,pretty=TRUE){if(!requireNamespace
 #' @return `pheno_experiment`.
 #' @export
 #' @examples
-#' \dontrun{j<-pheno_to_json(pheno_experiment("demo"));pheno_from_json(j)}
-#' \dontrun{p<-tempfile();pheno_to_json(pheno_experiment("demo"),p);pheno_from_json(p)}
-#' \dontrun{inherits(pheno_from_json(pheno_to_json(pheno_experiment("x"))),"pheno_experiment")}
+#' if (requireNamespace("jsonlite", quietly = TRUE)) {
+#'   j<-pheno_to_json(pheno_experiment("demo")); pheno_from_json(j)
+#'   p<-tempfile(); pheno_to_json(pheno_experiment("demo"),p); pheno_from_json(p)
+#'   inherits(pheno_from_json(pheno_to_json(pheno_experiment("x"))),
+#'            "pheno_experiment")
+#' }
 pheno_from_json <- function(x){if(!requireNamespace("jsonlite",quietly=TRUE))stop("Optional package 'jsonlite' is required.",call.=FALSE);txt<-if(length(x)==1&&file.exists(x))paste(readLines(x,warn=FALSE),collapse="\n")else x;z<-jsonlite::fromJSON(txt,simplifyVector=TRUE);for(n in c("files","variables","germplasm","locations","sensors","protocols","people","licenses","lineage"))if(is.null(z[[n]]))z[[n]]<-data.frame();class(z)<-"pheno_experiment";z}
 
 #' Export lightweight JSON-LD-like experiment metadata
@@ -170,7 +175,9 @@ pheno_from_json <- function(x){if(!requireNamespace("jsonlite",quietly=TRUE))sto
 #' @return JSON-LD text or path invisibly.
 #' @export
 #' @examples
-#' \dontrun{pheno_to_jsonld(pheno_experiment("demo","Demo dataset"))}
-#' \dontrun{pheno_to_jsonld(pheno_experiment("demo"),tempfile(fileext=".jsonld"))}
-#' \dontrun{grepl("Dataset",pheno_to_jsonld(pheno_experiment("demo")))}
+#' if (requireNamespace("jsonlite", quietly = TRUE)) {
+#'   pheno_to_jsonld(pheno_experiment("demo","Demo dataset"))
+#'   pheno_to_jsonld(pheno_experiment("demo"),tempfile(fileext=".jsonld"))
+#'   grepl("Dataset",pheno_to_jsonld(pheno_experiment("demo")))
+#' }
 pheno_to_jsonld <- function(experiment,path=NULL){if(!requireNamespace("jsonlite",quietly=TRUE))stop("Optional package 'jsonlite' is required.",call.=FALSE);obj<-list(`@context`="https://schema.org",`@type`="Dataset",identifier=experiment$experiment_id,name=experiment$title,description=experiment$metadata$description%||%NA_character_,license=if(nrow(experiment$licenses))experiment$licenses$uri else NULL,dateCreated=experiment$provenance$created);txt<-jsonlite::toJSON(obj,auto_unbox=TRUE,pretty=TRUE,na="null",null="null");if(is.null(path))return(txt);writeLines(txt,path);invisible(path)}

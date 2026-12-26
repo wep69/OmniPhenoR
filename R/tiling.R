@@ -53,6 +53,7 @@ pheno_tile <- function(x, tile_size = c(256L, 256L), overlap = 32L, pad = TRUE, 
                  padded = isTRUE(pad)), class = "pheno_tiles")
 }
 
+#' @rdname pheno-print-core
 #' @export
 print.pheno_tiles <- function(x, ...) {
   cat("<pheno_tiles>\n")

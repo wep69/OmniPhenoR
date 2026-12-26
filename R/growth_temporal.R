@@ -13,11 +13,78 @@
   stop("Supply a pheno_series/data.frame or numeric values with numeric time.", call. = FALSE)
 }
 
-.pheno_auc_numeric <- function(t, y) {
-  ok <- is.finite(t) & is.finite(y); t <- t[ok]; y <- y[ok]
+.pheno_auc_numeric <- function(t, y, na_action = c("warn", "error", "omit")) {
+  na_action <- match.arg(na_action)
+  if (length(t) != length(y)) stop("time and value must have equal length.", call. = FALSE)
+  ok <- is.finite(t) & is.finite(y)
+  n_bad <- sum(!ok)
+  if (n_bad > 0L) {
+    msg <- sprintf(
+      "%d non-finite time/value observation(s) cannot enter the trapezoidal AUC; %s",
+      n_bad,
+      if (na_action == "error") "refusing to integrate over missing data (na_action = \"error\")."
+      else "they are dropped and the trapezoid bridges the gap linearly between the neighbouring finite observations."
+    )
+    if (na_action == "error") stop(msg, call. = FALSE)
+    if (na_action == "warn") warning(msg, call. = FALSE)
+  }
+  t <- t[ok]; y <- y[ok]
   o <- order(t); t <- t[o]; y <- y[o]
-  if (length(t) < 2L) return(NA_real_)
+  if (length(t) < 2L) {
+    if (na_action == "warn")
+      warning("Fewer than two finite observations; AUC is NA.", call. = FALSE)
+    return(NA_real_)
+  }
   sum(diff(t) * (utils::head(y, -1) + utils::tail(y, -1)) / 2)
+}
+
+# Resolve a declared disease-severity scale to its maximum. Relative AUDPC
+# is only defined against the maximum of the measurement scale (e.g. 100 for
+# percent severity, 1 for a proportion), never against the largest severity
+# observed in a particular series: using the observed maximum inflates the
+# relative AUDPC by severity_max / max(severity) (5x when severity peaks at
+# 20 on a 0--100 scale) and makes series with different peaks incomparable.
+# Returns NULL when no scale was declared.
+.pheno_severity_max <- function(severity_max = NULL, severity_scale = NULL) {
+  from_scale <- NULL
+  if (!is.null(severity_scale)) {
+    if (is.numeric(severity_scale) && length(severity_scale) == 1L) {
+      from_scale <- as.numeric(severity_scale)
+    } else if (is.character(severity_scale) && length(severity_scale) == 1L) {
+      from_scale <- switch(tolower(severity_scale),
+        percent = 100, percentage = 100, proportion = 1, fraction = 1,
+        stop("severity_scale must be \"percent\", \"proportion\", or a single positive number (the scale maximum).",
+             call. = FALSE))
+    } else {
+      stop("severity_scale must be \"percent\", \"proportion\", or a single positive number (the scale maximum).",
+           call. = FALSE)
+    }
+  }
+  if (!is.null(severity_max)) {
+    if (!is.numeric(severity_max) || length(severity_max) != 1L ||
+        !is.finite(severity_max) || severity_max <= 0)
+      stop("severity_max must be a single positive finite number (the maximum of the severity scale).",
+           call. = FALSE)
+    severity_max <- as.numeric(severity_max)
+    if (!is.null(from_scale) && from_scale != severity_max)
+      stop("severity_max and severity_scale disagree; declare the severity scale only once.",
+           call. = FALSE)
+    return(severity_max)
+  }
+  if (!is.null(from_scale) && (!is.finite(from_scale) || from_scale <= 0))
+    stop("The declared severity scale maximum must be positive and finite.", call. = FALSE)
+  from_scale
+}
+
+.pheno_check_severity <- function(severity, severity_max) {
+  y <- severity[is.finite(severity)]
+  if (length(y) && any(y < 0))
+    stop("severity must be non-negative; got negative severity values.", call. = FALSE)
+  if (!is.null(severity_max) && length(y) && any(y > severity_max))
+    stop(sprintf(
+      "severity exceeds the declared scale maximum (max observed %g > severity_max %g); check whether severity is on a percent (0--100) or proportion (0--1) scale.",
+      max(y), severity_max), call. = FALSE)
+  invisible(TRUE)
 }
 
 .pheno_predict_growth <- function(fit, newtime) {
@@ -125,6 +192,7 @@ pheno_growth <- function(x, time = NULL, value = NULL,
                  group = group, data = x, groups = names(fits), metadata = meta), class = "pheno_growth")
 }
 
+#' @rdname pheno-print-core
 #' @export
 print.pheno_growth <- function(x, ...) {
   ok <- !vapply(x$fits, inherits, logical(1), what = "pheno_growth_failure")
@@ -227,6 +295,11 @@ pheno_rgr <- function(x, time = NULL, value = NULL, offset = .pheno_eps) {
 #' @param from Optional lower integration bound.
 #' @param to Optional upper integration bound.
 #' @param standardized Divide AUC by the integration duration.
+#' @param na_action How to handle non-finite time/value observations:
+#'   `"warn"` (default) drops them with a warning and the trapezoid bridges
+#'   the gap linearly between neighbouring finite observations; `"error"`
+#'   refuses to integrate; `"omit"` drops them silently (explicit opt-in to
+#'   the historical behaviour).
 #' @return Numeric area under the curve.
 #' @export
 #' @references
@@ -237,11 +310,21 @@ pheno_rgr <- function(x, time = NULL, value = NULL, offset = .pheno_eps) {
 #' pheno_auc(d, "day", "severity")
 #' pheno_auc(d, "day", "severity", standardized = TRUE)
 #' pheno_auc(d, "day", "severity", from = 7, to = 21)
-pheno_auc <- function(x, time = NULL, value = NULL, from = NULL, to = NULL, standardized = FALSE) {
-  z <- .pheno_xy(x, time, value); t <- z$time; y <- z$value
-  keep <- rep(TRUE, length(t)); if (!is.null(from)) keep <- keep & t >= from; if (!is.null(to)) keep <- keep & t <= to
-  a <- .pheno_auc_numeric(t[keep], y[keep])
-  if (isTRUE(standardized)) { dur <- diff(range(t[keep], na.rm = TRUE)); if (dur > 0) a <- a / dur }
+pheno_auc <- function(x, time = NULL, value = NULL, from = NULL, to = NULL, standardized = FALSE,
+                      na_action = c("warn", "error", "omit")) {
+  na_action <- match.arg(na_action)
+  z <- .pheno_xy(x, time, value); t <- z$time
+  if (!is.numeric(z$value)) stop("value must be numeric.", call. = FALSE)
+  y <- as.numeric(z$value)
+  keep <- rep(TRUE, length(t))
+  if (!is.null(from)) keep <- keep & is.finite(t) & t >= from
+  if (!is.null(to)) keep <- keep & is.finite(t) & t <= to
+  a <- .pheno_auc_numeric(t[keep], y[keep], na_action = na_action)
+  if (isTRUE(standardized)) {
+    tt <- t[keep]; tt <- tt[is.finite(tt) & is.finite(y[keep])]
+    dur <- if (length(tt) >= 2L) diff(range(tt)) else 0
+    a <- if (is.finite(a) && dur > 0) a / dur else NA_real_
+  }
   a
 }
 
@@ -252,7 +335,25 @@ pheno_auc <- function(x, time = NULL, value = NULL, from = NULL, to = NULL, stan
 #' @param severity Severity column.
 #' @param group Optional grouping columns, typically plant, plot, treatment, or genotype.
 #' @param onset_threshold Severity threshold used to define onset.
-#' @return A tibble with AUDPC, standardized AUDPC, maximum severity, onset and maximum slope.
+#' @param severity_max Maximum of the severity measurement scale (e.g. `100`
+#'   for percent severity, `1` for a proportion). Required, directly or via
+#'   `severity_scale`, for `relative_audpc` to be computed.
+#' @param severity_scale Declared severity scale: `"percent"`,
+#'   `"proportion"`, or a single positive number giving the scale maximum.
+#' @param na_action How to handle non-finite time/severity observations:
+#'   `"warn"` (default) drops them with one warning and bridges the gap
+#'   linearly; `"error"` refuses; `"omit"` drops them silently.
+#' @return A tibble with AUDPC, standardized AUDPC, relative AUDPC, maximum
+#'   severity, onset and maximum slope.
+#' @details
+#' `standardized_audpc` is `audpc / duration`, i.e. the time-averaged
+#' severity on the original severity scale. `relative_audpc` is
+#' `audpc / (duration * severity_max)`, the fraction of the maximum possible
+#' AUDPC, and is only computed when the severity scale is declared through
+#' `severity_max` or `severity_scale`; otherwise it is `NA`. It is never
+#' normalised by the largest severity observed in a series, which would
+#' inflate it (by 5x for a series peaking at 20 on a 0--100 scale) and make
+#' series incomparable.
 #' @export
 #' @examples
 #' d <- pheno_data("disease_series")
@@ -261,18 +362,47 @@ pheno_auc <- function(x, time = NULL, value = NULL, from = NULL, to = NULL, stan
 #'   d, "day", "severity", group = c("genotype", "plant_id"), onset_threshold = 10
 #' )
 #' pheno_disease_progress(subset(d, genotype == "G1"), "day", "severity", group = "plant_id")
-pheno_disease_progress <- function(data, time, severity, group = NULL, onset_threshold = 5) {
+#' pheno_disease_progress(d, "day", "severity", group = "plant_id", severity_scale = "percent")
+pheno_disease_progress <- function(data, time, severity, group = NULL, onset_threshold = 5,
+                                   severity_max = NULL, severity_scale = NULL,
+                                   na_action = c("warn", "error", "omit")) {
+  na_action <- match.arg(na_action)
   if (!is.data.frame(data)) stop("data must be a data frame.", call. = FALSE)
+  smax <- .pheno_severity_max(severity_max, severity_scale)
+  if (!is.numeric(data[[severity]])) stop("severity column must be numeric.", call. = FALSE)
+  .pheno_check_severity(as.numeric(data[[severity]]), smax)
   keys <- if (length(group)) .pheno_interaction(data, group) else factor(rep("series", nrow(data)))
+  n_bad_total <- 0L
   rows <- lapply(split(seq_len(nrow(data)), keys), function(ii) {
-    t <- as.numeric(data[[time]][ii]); y <- data[[severity]][ii]; o <- order(t); t <- t[o]; y <- y[o]
+    t <- as.numeric(data[[time]][ii]); y <- as.numeric(data[[severity]][ii])
+    ok <- is.finite(t) & is.finite(y)
+    n_bad_total <<- n_bad_total + sum(!ok)
+    t <- t[ok]; y <- y[ok]; o <- order(t); t <- t[o]; y <- y[o]
+    audpc <- .pheno_auc_numeric(t, y, na_action = "omit")
+    duration <- if (length(t) >= 2L) diff(range(t)) else NA_real_
     slope <- if (length(t) > 1L) diff(y) / diff(t) else NA_real_
-    onset <- if (any(y >= onset_threshold, na.rm = TRUE)) t[which(y >= onset_threshold)[1]] else NA_real_
-    data.frame(audpc = .pheno_auc_numeric(t, y), standardized_audpc = .pheno_auc_numeric(t, y) / max(diff(range(t)), .pheno_eps),
-               max_severity = max(y, na.rm = TRUE), onset = onset,
-               max_rate = if (all(!is.finite(slope))) NA_real_ else max(slope, na.rm = TRUE))
+    onset <- if (length(y) && any(y >= onset_threshold)) t[which(y >= onset_threshold)[1]] else NA_real_
+    data.frame(
+      audpc = audpc,
+      standardized_audpc = if (is.finite(audpc) && is.finite(duration) && duration > 0) audpc / duration else NA_real_,
+      relative_audpc = if (!is.null(smax) && is.finite(audpc) && is.finite(duration) && duration > 0)
+        audpc / (duration * smax) else NA_real_,
+      max_severity = if (length(y)) max(y) else NA_real_, onset = onset,
+      max_rate = if (all(!is.finite(slope))) NA_real_ else max(slope[is.finite(slope)]))
   })
+  if (n_bad_total > 0L) {
+    msg <- sprintf(
+      "%d non-finite time/severity observation(s) cannot enter the AUDPC; %s",
+      n_bad_total,
+      if (na_action == "error") "refusing to integrate over missing data (na_action = \"error\")."
+      else "they are dropped and the trapezoid bridges each gap linearly between neighbouring finite observations.")
+    if (na_action == "error") stop(msg, call. = FALSE)
+    if (na_action == "warn") warning(msg, call. = FALSE)
+  }
   ans <- do.call(rbind, rows); ans$series <- rownames(ans); rownames(ans) <- NULL
+  if (na_action == "warn" && any(!is.finite(ans$audpc)))
+    warning("At least one series has fewer than two finite observations; its AUDPC is NA.",
+            call. = FALSE)
   tibble::as_tibble(ans[c("series", setdiff(names(ans), "series"))])
 }
 

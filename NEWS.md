@@ -1,3 +1,182 @@
+# OmniPhenoR 1.1.0
+
+* Presentation layer: package theme and colourblind-safe palette
+  (`theme_pheno()`, `pheno_palette()`), `autoplot()`/`plot()` methods with
+  titles, parameter subtitles, captions declaring missing values and
+  uncertainty, and alt text; `tidy()`/`glance()` tibbles and interpretive
+  `summary()` methods; `pheno_report()` Markdown reports with recorded
+  parameters, QC, tables and an embedded figure. Secret-safe `print()`
+  methods throughout.
+* Inference layer (core base R/stats): posterior summaries with HDI,
+  ESS, split-Rhat and MCSE (pd/ROPE only with declared thresholds),
+  analytic Beta-binomial `pheno_bayes_proportion()` with declared prior
+  and sensitivity table, posterior decisions under a declared loss, and
+  a guarded `pheno_bayes_brms()` wrapper requiring an explicit prior.
+* Calibration and conformal prediction: temperature/Platt/isotonic
+  probability calibration (in-sample metrics declared), split-conformal
+  sets and intervals with finite-sample correction and marginal
+  coverage under exchangeability, calibration bootstrap with MCSE and
+  counted failures, and `pheno_coverage_simulation()` with attempted
+  denominator and undercoverage flagging.
+* `pheno_dwt_shift_average()`: Haar energy fractions averaged over all
+  parity shifts per axis, with across-shift sd declaring shift
+  sensitivity.
+* Blocker and correctness fixes from the 1.0.0 audit: Crofton
+  perimeter/circularity, COM unit scaling, AUDPC relative scale
+  declaration, explicit NA actions, REML/ML comparison guards,
+  stratified bootstrap with BCa/MCSE/RNG preservation, probability
+  input validation, ensemble tie policy, Haar DWT boundary/energy
+  fractions, redacted BrAPI token printing, isotonic tie aggregation,
+  temperature-search boundary flagging and exact-level empirical HDI.
+* Documentation audit: all 239 exports and 106 registered S3 methods
+  have help aliases (242 Rd topics); only 3 declared `\dontrun{}`
+  examples remain (torch training, live BrAPI call, brms/Stan MCMC),
+  no `\donttest{}`; vignette `eval = FALSE` chunks reduced to 35 with
+  declared reasons; dynamic `inst/CITATION`; explicit pkgdown
+  reference index with no orphan topics.
+* Ships the 20-panel English infographic series (Scheme D, Herbarium
+  Digital) with atlas PDF in `inst/infographics/image-en/` and the
+  formatted English cheatsheet (239/239 exports) in `inst/cheatsheet/`.
+  Panel illustrations are generated and schematic, not measured data.
+
+# OmniPhenoR 1.0.0.9009 (development, Fase 4 - documentation audit)
+
+* Documentation audit (Frente A): all 239 exports and all 106 registered
+  S3 methods now have help aliases (the 21 core `print()` methods gained
+  the `pheno-print-core` topic; 242 Rd topics in total).
+* Examples: 23 of 26 `\dontrun{}` blocks converted to executed examples
+  guarded by `requireNamespace()` for the optional Suggests they need
+  (arrow, duckdb/DBI, jsonlite); the remaining 3 (torch training, live
+  BrAPI network call, brms/Stan MCMC) stay `\dontrun{}` with the reason
+  declared in the example. No `\donttest{}` anywhere.
+* `inst/CITATION` added: dynamic, read from `DESCRIPTION` at
+  `citation()` time, including both authors' ORCIDs as declared there.
+* `_pkgdown.yml` gained an explicit reference index: all 242 topics in
+  13 sections, each exactly once, no orphans (site not built).
+* Vignettes: 16 `eval = FALSE` chunks converted to executed or
+  capability-guarded chunks (reports written to `tempfile()`, sf/jsonlite/
+  nlme/lme4/emmeans guards, torch-runtime guard for architecture
+  construction, tiling on the teaching image, and two experiment chunks
+  in v43 whose call signatures were corrected); 35 remain
+  `eval = FALSE` with declared reasons (installation, model training,
+  live Python/external backends, downloads, conceptual templates).
+  The v00 tutorial now targets the 1.0.0 series.
+
+# OmniPhenoR 1.0.0.9008 (development, Fase 3 - blind-verification fixes)
+
+* Isotonic calibration aggregates tied probabilities before PAV (row-order
+  invariant); wavelet shift average uses all parity shifts `0:(2^levels-1)`
+  per axis (exact shift invariance at every level); temperature search
+  widened to [0.01, 100] with boundary warning/flag; posterior decision
+  evaluates the loss once per action with ESS-based MCSE; empirical HDI
+  contains exactly `level` of the draws; `pd` counts threshold ties at
+  half weight (range [0.5, 1]); ESS may exceed n for antithetic draws.
+
+# OmniPhenoR 1.0.0.9007 (development, Fase 3 - bootstrap/Bayesian/wavelet/calibration)
+
+* New inference layer (`R/inference.R`, core base R/stats only):
+  `pheno_posterior_summary()` (HDI/equal-tail, ESS, split-Rhat, MCSE;
+  pd/ROPE only with declared threshold/rope), analytic
+  `pheno_bayes_proportion()` with declared Beta prior and prior-sensitivity
+  table, `pheno_posterior_decision()` under a declared loss only, and
+  `pheno_bayes_brms()` as a guarded Suggests wrapper requiring an explicit
+  prior.
+* Calibration: `pheno_calibrate_probability()` (temperature/Platt/isotonic,
+  in-sample metrics declared) with `pheno_apply_calibration()`,
+  split-conformal `pheno_conformal_sets()`/`pheno_conformal_interval()`
+  (finite-sample corrected, marginal coverage under exchangeability, empty
+  sets reported), and `pheno_calibration_bootstrap()` with MCSE and counted
+  failures.
+* `pheno_coverage_simulation()`: attempted denominator (failures count as
+  non-coverage), MCSE, undercoverage flag.
+* `pheno_dwt_shift_average()`: Haar energy fractions averaged over the four
+  one-pixel circular shifts with across-shift sd (shift sensitivity declared).
+
+# OmniPhenoR 1.0.0.9006 (development, Fase 2 - re-verification fixes)
+
+* `pheno_report()` cleanup now removes a figure already moved into place
+  on any failure of the Markdown write, including when the `.md` path
+  itself is blocked by a directory under `overwrite = TRUE` (previously
+  `q_figure.png` was left orphaned).
+* Captions no longer run off the right edge of 7 x 5 in figures:
+  `theme_pheno()` aligns title/caption to the whole plot
+  (`plot.title.position`/`plot.caption.position = "plot"`, not the
+  narrow `coord_equal()` panel of the empty detection/instances
+  canvases), captions wrap at 88 characters, and the remaining plain
+  captions (disease summary, repeated-fit coefficients, empty model
+  fit) go through the same wrapping. Pipeline bar labels get axis
+  room instead of clipping at the panel edge.
+* Missing data declared in two more places: a tile with `NA` id is
+  labelled `id NA` (not `TNA`) and counted in the tile caption; NA
+  inside pipeline components (e.g. NA pixels in `results$mask`) is
+  counted per component (`n_na_internal` in `tidy()`/`glance()`) and
+  declared with its scope in the pipeline caption.
+* Test presuppositions fixed for machines with a broken default
+  graphics device (ragg, PC validation of 1.0.0.9005): the
+  `.pres_save_figure()` default-device test accepts
+  `fallback = TRUE/FALSE` while requiring a valid PNG, and direct
+  `ggsave()` calls in tests pass `device = grDevices::png`.
+
+# OmniPhenoR 1.0.0.9005 (development, Fase 2 - blind-verification fixes)
+
+* `pheno_report()` now works for `pheno_mask` (settings read from
+  attributes) and never leaves an orphan figure: everything is validated
+  and rendered to temporary files first, the Markdown is moved into place
+  last, and temporaries are cleaned up on failure. Report titles are
+  sanitized as literal text (HTML entities for `&<>`, Markdown punctuation
+  escaped).
+* Mask overlays draw sparse foreground/missing pixels with `geom_tile()`
+  at their own coordinates instead of an irregular `geom_raster()` grid
+  that shifted or dropped pixels. Legend: background is light grey
+  (transparent over an overlay image); missing (NA) is dark purple with a
+  black outline, in the plot and in the legend swatch.
+* Captions count and declare discarded NA in texture (all seven methods),
+  tiles and pipeline figures. All-NA masks report the foreground fraction
+  as undefined instead of `NaN%`; probabilities outside [0, 1] are flagged
+  INVALID in title/caption with the colour scale widened, not clipped.
+* PC-validation fixes: `pheno_report()` figure rendering falls back
+  explicitly to the base `grDevices::png` device when the default device
+  (e.g. a broken ragg) fails, instead of declaring no figure; torch
+  examples and entry points test that the torch runtime (Lantern) actually
+  works (`.pheno_torch_runtime_ok()`, never installing anything) instead
+  of only `requireNamespace("torch")`, so they skip/fail gracefully where
+  Lantern is absent.
+* Empty detection and empty instances both give an honest empty-canvas
+  figure (no raw ggplot2 messages). Tile captions claim padding only when
+  a tile really is short of `tile_size`, with legible `T<id>`/valid-percent
+  labels. Growth figures with more than 8 series declare palette recycling
+  in the caption.
+
+# OmniPhenoR 1.0.0.9004 (development, Fase 2)
+
+* Presentation layer: package theme and colourblind-safe palette
+  (`theme_pheno()`, `pheno_palette()`); `autoplot()`/`plot()` for mask,
+  prediction, detection, instances, disease, texture (all stored methods),
+  tiles, growth, growth fit, repeated fit, series, functional, pipeline and
+  model fit, with titles, parameter subtitles, captions declaring missing
+  values and uncertainty, and alt text. Large rasters are downsampled for
+  display with a warning; 0-255 images are rescaled with a warning and
+  out-of-range images are a package error.
+* `tidy()`/`glance()` generics and methods for the same classes (tibbles
+  declaring `n`, missing counts and units), and interpretive `summary()`
+  methods returning a structured `pheno_summary` with reading and cautions.
+* `pheno_plot()`: positional texture-method trap is now an error; all
+  texture methods plot. `pheno_tidy()`: `minimum` consistent with/without
+  trait, plus `n`/`n_na`/time span and a missing-value warning.
+  `pheno_plot_series()`: call-time column validation, points, labelled
+  mean +/- 95% t-interval band with `n`, colour + linetype by group.
+* `pheno_report()` is a real report: recorded parameters, QC, glance/tidy
+  Markdown tables, embedded PNG figure with alt text, interpretation
+  generated from the object, refusal of unsupported objects, no overwrite
+  without `overwrite = TRUE`, sanitized title.
+* Secret-safe `print()` for access policy, augmentation, BrAPI request,
+  catalog, events, FPCA, growth failure, Python model adapter, scale,
+  schema, snapshot, storage, multiscale texture and variable objects.
+
+# OmniPhenoR 1.0.0.9002 (development, Fase 1)
+
+* Blocker fixes: Crofton perimeter/circularity, COM1/COM2 unit scaling, AUDPC relative requires declared severity scale, explicit NA actions, REML/ML compare guards, stratified bootstrap with BCa/MCSE/RNG preservation, probability input validation, ensemble tie policy and soft voting, Haar DWT reflect boundary/mask/energy fractions, redacted BrAPI token printing. Removed unused Suggests (EBImage, glmmTMB, zoo).
+
 # OmniPhenoR 1.0.0
 
 ## Stable integrated release

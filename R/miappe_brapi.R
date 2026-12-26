@@ -72,7 +72,8 @@ pheno_miappe_validate <- function(experiment,strict=FALSE){
 #' @examples
 #' e<-pheno_experiment("demo","Demo");pheno_miappe_export(e,format="list")
 #' p<-tempfile(fileext=".tsv");pheno_miappe_export(e,p,"tsv");file.exists(p)
-#' \dontrun{pheno_miappe_export(e,tempfile(fileext=".json"),"json")}
+#' if (requireNamespace("jsonlite", quietly = TRUE))
+#'   pheno_miappe_export(e,tempfile(fileext=".json"),"json")
 pheno_miappe_export <- function(experiment,path=NULL,format=c("list","json","tsv")){
   format<-match.arg(format);map<-pheno_miappe_mapping();value<-lapply(map$source,function(s).pheno_get_source_value(experiment,s));flat<-data.frame(section=map$section,field=map$field,requirement=map$requirement,value=vapply(value,function(v)if(is.null(v))""else paste(as.character(v),collapse=" | "),character(1)),stringsAsFactors=FALSE);obj<-list(standard="MIAPPE",version="1.2",experiment_id=experiment$experiment_id,fields=flat)
   if(format=="list")return(obj)
@@ -120,7 +121,9 @@ pheno_metadata_missing <- function(experiment,standard="miappe"){if(tolower(stan
 #'
 #' @param base_url BrAPI server base URL.
 #' @param token Optional bearer token; preferably leave `NULL` and manage
-#' credentials outside package objects.
+#' credentials outside package objects. The token is never shown by
+#' `print()` (it is reported only as `<redacted>`/`<none>`), but it is still
+#' stored in the object, so `str()`/`dput()`/`saveRDS()` would expose it.
 #' @param version BrAPI major/minor version.
 #' @return `pheno_brapi`.
 #' @export
@@ -134,6 +137,25 @@ pheno_metadata_missing <- function(experiment,standard="miappe"){if(tolower(stan
 #' pheno_brapi("https://example.org","token",version="2.1")
 #' pheno_brapi_status(pheno_brapi("https://example.org"))
 pheno_brapi <- function(base_url,token=NULL,version="2.1"){structure(list(base_url=sub("/$","",base_url),token=token,version=version),class="pheno_brapi")}
+
+#' @rdname pheno-print-core
+#' @export
+print.pheno_brapi <- function(x, ...) {
+  # Never print the token (or credentials embedded in the URL): printing a
+  # client in a log, report, or vignette must not leak the secret. Note this
+  # only guards print(); str(), dput(), and saveRDS() still expose the
+  # stored token, so prefer managing credentials outside the object.
+  url <- x$base_url %||% "<missing>"
+  url <- sub("[?#].*$", "", url)
+  url <- sub("^([A-Za-z][A-Za-z0-9+.-]*://)[^/@]+@", "\\1<redacted>@", url)
+  has_token <- !is.null(x$token) && length(x$token) > 0L &&
+    any(nzchar(as.character(x$token)))
+  cat("<pheno_brapi>\n")
+  cat("  base_url:", url, "\n")
+  cat("  version:", x$version %||% "<missing>", "\n")
+  cat("  token:", if (has_token) "<redacted>" else "<none>", "\n")
+  invisible(x)
+}
 
 #' Inspect a BrAPI client without network access
 #' @param client `pheno_brapi`.
@@ -179,6 +201,7 @@ pheno_brapi_capabilities <- function(client=NULL){tibble::tribble(~module,~entit
 #' @examples
 #' c<-pheno_brapi("https://example.org");pheno_brapi_call(c,"/brapi/v2/studies")
 #' pheno_brapi_call(c,"/brapi/v2/observations","POST",body=list(observationDbId="x"))
+#' # Live network call (not run in checks; needs a real BrAPI server):
 #' \dontrun{pheno_brapi_call(c,"/brapi/v2/studies",dry_run=FALSE)}
 pheno_brapi_call <- function(client,endpoint,method=c("GET","POST","PUT","DELETE"),body=NULL,dry_run=TRUE){method<-match.arg(method);spec<-list(url=paste0(client$base_url,endpoint),method=method,body=body,version=client$version,authenticated=!is.null(client$token));if(dry_run)return(structure(spec,class="pheno_brapi_request"));if(!requireNamespace("httr2",quietly=TRUE))stop("Optional package 'httr2' is required for network calls.",call.=FALSE);req<-httr2::request(spec$url);if(!is.null(client$token))req<-httr2::req_auth_bearer_token(req,client$token);if(!is.null(body))req<-httr2::req_body_json(req,body);req<-switch(method,GET=req,POST=httr2::req_method(req,"POST"),PUT=httr2::req_method(req,"PUT"),DELETE=httr2::req_method(req,"DELETE"));resp<-httr2::req_perform(req);httr2::resp_body_json(resp,simplifyVector=TRUE)}
 

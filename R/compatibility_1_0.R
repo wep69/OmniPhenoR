@@ -11,6 +11,13 @@
 #' @param upper Optional upper threshold.
 #' @param method `mean_clip` or `individual_clip`.
 #' @param cumulative Return accumulated values.
+#' @param na_action How to handle days with non-finite `tmin`/`tmax`:
+#'   `"propagate"` (default) warns and returns `NA` for those days, and for
+#'   cumulative GDD every accumulated value from the first missing day
+#'   onward is `NA` (an accumulated total with an unknown daily increment
+#'   is itself unknown); `"error"` refuses; `"zero"` treats missing days as
+#'   contributing zero degree-days (explicit opt-in to the historical
+#'   behaviour, which silently underestimates accumulated GDD).
 #' @return Numeric vector.
 #' @export
 #' @examples
@@ -18,15 +25,30 @@
 #' pheno_gdd(c(8,9,12), c(20,22,25), base=10, method="individual_clip")
 #' pheno_gdd(c(8,9,12), c(20,35,25), base=10, upper=30, cumulative=FALSE)
 pheno_gdd <- function(tmin,tmax,base=0,upper=NULL,
-                      method=c("mean_clip","individual_clip"),cumulative=TRUE){
-  method<-match.arg(method);tmin<-as.numeric(tmin);tmax<-as.numeric(tmax)
+                      method=c("mean_clip","individual_clip"),cumulative=TRUE,
+                      na_action=c("propagate","error","zero")){
+  method<-match.arg(method);na_action<-match.arg(na_action)
+  tmin<-as.numeric(tmin);tmax<-as.numeric(tmax)
   if(length(tmin)!=length(tmax))stop("tmin and tmax must have equal length.",call.=FALSE)
+  if(!is.null(upper)&&(!is.finite(upper)||upper<base))
+    stop("upper must be finite and >= base.",call.=FALSE)
+  n_bad<-sum(!is.finite(tmin)|!is.finite(tmax))
+  if(n_bad>0L){
+    msg<-sprintf("%d day(s) have non-finite tmin/tmax; %s",n_bad,
+      switch(na_action,
+        propagate="daily GDD is NA for those days and cumulative GDD is NA from the first missing day onward.",
+        error="refusing to compute GDD over missing temperatures (na_action = \"error\").",
+        zero="missing days are treated as zero degree-days, underestimating accumulated GDD."))
+    if(na_action=="error")stop(msg,call.=FALSE)
+    warning(msg,call.=FALSE)
+  }
   if(!is.null(upper)){tmin<-pmin(tmin,upper);tmax<-pmin(tmax,upper)}
   if(method=="individual_clip"){
     tmin<-pmax(tmin,base);tmax<-pmax(tmax,base);d<-(tmin+tmax)/2-base
   } else d<-pmax((tmin+tmax)/2-base,0)
   d[!is.finite(d)]<-NA_real_
-  if(cumulative)cumsum(replace(d,is.na(d),0)) else d
+  if(!cumulative)return(d)
+  if(na_action=="zero")cumsum(replace(d,is.na(d),0)) else cumsum(d)
 }
 
 #' Standalone temporal interpolation
@@ -77,6 +99,7 @@ pheno_growth_fit <- function(time,value,
   structure(list(model=model,fit=fit,time=t,value=y),class="pheno_growth_fit")
 }
 
+#' @rdname pheno-print-core
 #' @export
 print.pheno_growth_fit <- function(x,...){
   cat("<pheno_growth_fit>",x$model,"\n  n:",length(x$time),"\n");invisible(x)
@@ -102,19 +125,54 @@ pheno_growth_predict <- function(object,new_time){
 
 #' Area under the disease progress curve
 #' @param time,severity Assessment time and severity.
-#' @param relative Return relative AUDPC.
-#' @param severity_max Maximum severity scale.
+#' @param relative Return relative AUDPC, `audpc / (duration * severity_max)`.
+#' @param severity_max Maximum of the severity measurement scale (e.g. `100`
+#'   for percent severity, `1` for a proportion). Required for
+#'   `relative = TRUE`, directly or via `severity_scale`.
+#' @param severity_scale Declared severity scale: `"percent"`,
+#'   `"proportion"`, or a single positive number giving the scale maximum.
+#' @param na_action How to handle non-finite time/severity observations:
+#'   `"warn"` (default) drops them with a warning and bridges the gap
+#'   linearly; `"error"` refuses; `"omit"` drops them silently.
 #' @return Numeric scalar.
+#' @details
+#' Relative AUDPC is defined against the maximum of the measurement scale,
+#' never against the largest severity observed in the series. Normalising
+#' by the observed maximum inflates the result by
+#' `severity_max / max(severity)` -- 5x for a series peaking at 20 on a
+#' 0--100 percent scale -- and makes series with different peaks
+#' incomparable, so `relative = TRUE` without a declared scale
+#' (`severity_max` or `severity_scale`) is an error.
 #' @export
 #' @examples
 #' pheno_audpc(c(0,7,14),c(0,10,40))
 #' pheno_audpc(c(0,7,14),c(0,.1,.4),relative=TRUE,severity_max=1)
+#' pheno_audpc(c(0,7,14),c(0,10,40),relative=TRUE,severity_scale="percent")
 #' pheno_audpc(c(0,5,12,20),c(1,8,22,45))
-pheno_audpc <- function(time,severity,relative=FALSE,severity_max=NULL){
-  a<-.pheno_auc_numeric(as.numeric(time),as.numeric(severity))
+pheno_audpc <- function(time,severity,relative=FALSE,severity_max=NULL,
+                        severity_scale=NULL,na_action=c("warn","error","omit")){
+  na_action<-match.arg(na_action)
+  if(!is.numeric(time)||!is.numeric(severity))
+    stop("time and severity must be numeric.",call.=FALSE)
+  time<-as.numeric(time);severity<-as.numeric(severity)
+  if(length(time)!=length(severity))
+    stop("time and severity must have equal length.",call.=FALSE)
+  mx<-.pheno_severity_max(severity_max,severity_scale)
+  .pheno_check_severity(severity,mx)
+  if(isTRUE(relative)&&is.null(mx))
+    stop("relative AUDPC requires the declared severity scale: supply severity_max (e.g. 100 for percent severity, 1 for a proportion) or severity_scale = \"percent\"/\"proportion\". ",
+         "It is not normalised by the largest observed severity, which would inflate it and make series incomparable.",
+         call.=FALSE)
+  a<-.pheno_auc_numeric(time,severity,na_action=na_action)
   if(!relative)return(a)
-  span<-diff(range(as.numeric(time),na.rm=TRUE))
-  mx<-severity_max %||% max(severity,na.rm=TRUE)
+  ok<-is.finite(time)&is.finite(severity)
+  span<-if(sum(ok)>=2L)diff(range(time[ok]))else NA_real_
+  if(!is.finite(a)||!is.finite(span)||span<=0){
+    if(na_action=="warn")
+      warning("Relative AUDPC is NA: fewer than two finite observations or zero time span.",
+              call.=FALSE)
+    return(NA_real_)
+  }
   a/(span*mx)
 }
 
