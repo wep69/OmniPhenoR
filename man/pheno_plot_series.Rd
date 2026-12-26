@@ -21,23 +21,29 @@ pheno_plot_series(
 
 \item{value}{Value column.}
 
-\item{subject}{Optional subject identifier.}
+\item{subject}{Optional subject identifier column.}
 
-\item{group}{Optional treatment/genotype group.}
+\item{group}{Optional treatment/genotype group column.}
 
-\item{show_individual}{Show subject trajectories.}
+\item{show_individual}{Show subject trajectories (points + lines).}
 
-\item{summary}{Add group mean trajectories.}
+\item{summary}{Add group mean trajectories with a 95\% interval band.}
 }
 \value{
 A ggplot object.
 }
 \description{
-Plot individual and group longitudinal trajectories
+Columns are validated at call time. Individual trajectories show points
+and lines; the group summary is the mean with a labelled 95\% t-interval
+band (mean +/- t SE, with the per-point \code{n} range in the caption).
+Groups differ by colour and linetype (colourblind-safe palette), and
+missing values are counted in the caption.
 }
 \examples{
-d <- subset(pheno_data("growth_series"),trait=="leaf_area")
-pheno_plot_series(d,"day","value","plant_id","treatment")
-pheno_plot_series(d,"day","value","plant_id","treatment",show_individual=FALSE)
-pheno_plot_series(subset(d,treatment=="control"),"day","value","plant_id",summary=TRUE)
+d <- subset(pheno_data("growth_series"), trait == "leaf_area")
+pheno_plot_series(d, "day", "value", "plant_id", "treatment")
+pheno_plot_series(d, "day", "value", "plant_id", "treatment",
+                  show_individual = FALSE)
+pheno_plot_series(subset(d, treatment == "control"), "day", "value",
+                  "plant_id", summary = TRUE)
 }

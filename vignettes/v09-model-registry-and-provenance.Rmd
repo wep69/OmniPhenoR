@@ -112,7 +112,7 @@ Metadata-only records are useful for reports, registries, and archives where the
 
 # 7. Save an in-memory model
 
-```{r save-torch, eval=FALSE}
+```{r save-torch, eval=OmniPhenoR:::.pheno_torch_runtime_ok()}
 net <- pheno_unet(3,2,base_channels=8)
 rec <- pheno_model_register(
   "leaf_unet_live",
@@ -123,7 +123,7 @@ rec <- pheno_model_register(
   model=net,
   overwrite=TRUE
 )
-pheno_model_save(rec, "leaf_unet_live.rds", include_model=TRUE)
+pheno_model_save(rec, tempfile(fileext = ".rds"), include_model=TRUE)
 ```
 
 Long-term neural-weight storage can be engine-specific. The scientific archive should therefore include both a model metadata record and the engine-native or RDS model artifact used for inference.

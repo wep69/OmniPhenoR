@@ -2,26 +2,37 @@
 % Please edit documentation in R/communication.R
 \name{pheno_report}
 \alias{pheno_report}
-\title{Write a reproducible Markdown phenotyping report skeleton}
+\title{Write a reproducible Markdown phenotyping report}
 \usage{
 pheno_report(
   x,
   file = "OmniPhenoR_report.md",
-  title = "OmniPhenoR phenotyping report"
+  title = "OmniPhenoR phenotyping report",
+  overwrite = FALSE
 )
 }
 \arguments{
-\item{x}{A \code{pheno_pipeline}, \code{pheno_texture}, or \code{pheno_project} object.}
+\item{x}{A supported result object (\code{pheno_pipeline}, \code{pheno_texture},
+\code{pheno_project}, or any class with \code{autoplot}/\code{tidy}/\code{glance} methods).}
 
-\item{file}{Output \code{.md} file.}
+\item{file}{Output \code{.md} file. The figure is written next to it as
+\verb{<file>_figure.png} and embedded by relative name.}
 
-\item{title}{Report title.}
+\item{title}{Report title (sanitized: newlines collapsed, HTML
+metacharacters entity-escaped and Markdown punctuation escaped, so a
+title renders as literal text and cannot inject headings or markup).
+A failed report leaves no orphan figure file behind.}
+
+\item{overwrite}{Overwrite \code{file} (and its figure) if they exist.}
 }
 \value{
 Invisibly, the normalized file path.
 }
 \description{
-Write a reproducible Markdown phenotyping report skeleton
+Builds a real report from the object: recorded parameters, QC/missing
+counts, \code{glance()}/\code{tidy()} tables, an embedded PNG figure with alt text
+when the object is plottable, and an interpretation generated from the
+object's own numbers (with cautions). Unsupported objects are refused.
 }
 \examples{
 f <- tempfile(fileext = ".md")

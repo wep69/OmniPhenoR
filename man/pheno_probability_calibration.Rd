@@ -22,14 +22,30 @@ probabilities for binary outcomes.}
 
 \item{bins}{Number of equal-width confidence bins.}
 
-\item{eps}{Probability clipping tolerance.}
+\item{eps}{Probability tolerance / log-loss floor; see Details.}
 }
 \value{
-A list with summary metrics and calibration table.
+A list with summary metrics, calibration table, classes, and the
+Brier-score definition.
 }
 \description{
 Computes Brier score, log loss, expected calibration error (ECE), and a
 bin-level calibration table for binary or multiclass classification.
+}
+\details{
+The Brier score reported here is the \strong{sum over classes},
+\verb{mean_i sum_c (p_ic - y_ic)^2}, with range [0, 2]. For binary outcomes
+supplied as a positive-class probability vector this is exactly twice the
+conventional binary Brier score \code{mean((p - y)^2)} (range [0, 1]); divide
+by two to compare with that convention. The definition is also returned in
+\code{brier_definition}.
+
+Probabilities are validated, not repaired: values outside [0, 1],
+\code{NA}/\code{NaN}/infinite values, and matrix rows that do not sum to 1 are
+errors, apart from floating-point rounding deviations of at most
+\code{max(eps, 1e-5)}. The single declared exception is log loss, where the
+true-class probability is floored at \code{eps} so a confidently wrong
+prediction yields a large finite loss instead of \code{Inf}.
 }
 \examples{
 pheno_probability_calibration(c(0,1,1,0), c(.1,.8,.7,.2), bins = 2)

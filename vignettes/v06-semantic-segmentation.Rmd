@@ -116,7 +116,7 @@ Threshold tuning belongs to training/validation data. A threshold should not be 
 
 U-Net is a standard reference architecture for dense segmentation [@Ronneberger2015_UNet]. OmniPhenoR implements a compact R `torch` version.
 
-```{r unet, eval=FALSE}
+```{r unet, eval=OmniPhenoR:::.pheno_torch_runtime_ok()}
 net <- pheno_unet(
   in_channels=3,
   out_channels=2,

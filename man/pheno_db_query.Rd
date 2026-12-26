@@ -18,11 +18,13 @@ Tibble.
 Query DuckDB/DBI connection
 }
 \examples{
-\dontrun{
+if (requireNamespace("duckdb", quietly = TRUE) &&
+    requireNamespace("DBI", quietly = TRUE)) {
   con<-pheno_db()
+  pheno_db_register(con,"traits",data.frame(x=1:3))
   pheno_db_query(con,"SELECT 1 AS x")
+  pheno_db_query(con,"SELECT COUNT(*) AS n FROM traits")
+  pheno_db_query(con,"SELECT * FROM traits LIMIT 5")
   DBI::dbDisconnect(con,shutdown=TRUE)
 }
-\dontrun{pheno_db_query(con,"SELECT COUNT(*) AS n FROM traits")}
-\dontrun{pheno_db_query(con,"SELECT * FROM traits LIMIT 5")}
 }

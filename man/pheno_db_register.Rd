@@ -22,8 +22,12 @@ pheno_db_register(con, name, data, overwrite = TRUE)
 Register an R table with DuckDB
 }
 \examples{
-\dontrun{con<-pheno_db();pheno_db_register(con,"traits",data.frame(x=1:3));D
-    BI::dbDisconnect(con,shutdown=TRUE)}
-\dontrun{pheno_db_register(con,"traits",data.frame(x=1:3),overwrite=TRUE)}
-\dontrun{pheno_db_query(con,"SELECT * FROM traits")}
+if (requireNamespace("duckdb", quietly = TRUE) &&
+    requireNamespace("DBI", quietly = TRUE)) {
+  con<-pheno_db()
+  pheno_db_register(con,"traits",data.frame(x=1:3))
+  pheno_db_register(con,"traits",data.frame(x=1:3),overwrite=TRUE)
+  pheno_db_query(con,"SELECT * FROM traits")
+  DBI::dbDisconnect(con,shutdown=TRUE)
+}
 }

@@ -22,5 +22,6 @@ Export MIAPPE-aligned experiment metadata
 \examples{
 e<-pheno_experiment("demo","Demo");pheno_miappe_export(e,format="list")
 p<-tempfile(fileext=".tsv");pheno_miappe_export(e,p,"tsv");file.exists(p)
-\dontrun{pheno_miappe_export(e,tempfile(fileext=".json"),"json")}
+if (requireNamespace("jsonlite", quietly = TRUE))
+  pheno_miappe_export(e,tempfile(fileext=".json"),"json")
 }

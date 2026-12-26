@@ -4,24 +4,113 @@
 \alias{pheno_dwt}
 \title{Two-dimensional Haar discrete-wavelet texture descriptors}
 \usage{
-pheno_dwt(x, levels = 2L)
+pheno_dwt(
+  x,
+  levels = 2L,
+  mask = NULL,
+  boundary = c("reflect", "crop", "error")
+)
 }
 \arguments{
-\item{x}{Numeric gray matrix or RGB input.}
+\item{x}{Numeric gray matrix or RGB input. Must be finite (no \code{NA},
+\code{NaN}, or infinite values) and at least 2 x 2 after conversion to gray.}
 
-\item{levels}{Number of decomposition levels.}
+\item{levels}{Number of decomposition levels: a single positive integer.
+If more levels are requested than the image size supports, a warning is
+issued and fewer levels are returned (\code{levels_used}).}
+
+\item{mask}{Optional region-of-interest mask with the same dimensions as
+the gray image; nonzero/\code{TRUE} pixels are inside the region. Must not
+contain \code{NA} and must select at least one pixel.}
+
+\item{boundary}{How to handle odd dimensions at each level: \code{"reflect"}
+(default), \code{"crop"} (with a warning), or \code{"error"}.}
 }
 \value{
-A list containing a summary tibble and coefficient lists.
+A list containing a summary tibble (one row per level and detail
+band, with the original \code{level}, \code{band}, \code{energy}, \code{mean_abs}, \code{sd}, and
+\code{max_abs} columns plus \code{n_coefficients}, \code{total_energy},
+\code{energy_fraction}, and \code{support_mask_fraction}), coefficient lists per
+level (\code{LL}, \code{LH}, \code{HL}, \code{HH}), the final \code{approximation}, and
+bookkeeping fields \code{wavelet}, \code{boundary}, \code{levels_requested},
+\code{levels_used}, \code{input_dim}, \code{mask_fraction}, \code{total_energy},
+\code{ll_total_energy}, and \code{ll_energy_fraction}.
 }
 \description{
 Decomposes an image into approximation and horizontal, vertical, and diagonal
 detail sub-bands. Energy and absolute-coefficient summaries are returned for
 each level and orientation.
 }
+\details{
+Band convention: the first letter is the filter applied across columns
+(adjacent column pairs) and the second letter is the filter applied across
+rows (adjacent row pairs), with \code{L} = low-pass (pair mean) and \code{H} =
+high-pass (first minus second of the pair), both scaled by \code{1/sqrt(2)}.
+Hence \code{LH} is low-pass across columns and high-pass across rows and responds
+to horizontal edges (intensity changing down the rows), \code{HL} is high-pass
+across columns and low-pass across rows and responds to vertical edges
+(intensity changing across the columns), and \code{HH} responds to diagonal
+detail. This is the filter-direction convention; some software names bands
+by edge orientation instead, which swaps the \code{LH}/\code{HL} labels.
+
+Odd dimensions are never cropped silently. With the default
+\code{boundary = "reflect"}, an odd row/column count is extended by one
+whole-sample symmetric reflection (the last row/column mirrored without
+repeating the edge sample) at each level, so edge signal is retained and
+each sub-band has \code{ceiling(n/2)} rows/columns. \code{boundary = "crop"} drops
+the last row/column of an odd dimension at each level and warns whenever
+it does so; \code{boundary = "error"} stops instead. Because the transform is
+orthonormal, Parseval's identity holds for the boundary-extended signal:
+the sum of squared detail coefficients over all levels plus the squared
+final \code{LL} approximation equals the sum of squared (extended) input
+values, and exactly the input sum of squares when no extension was needed.
+
+\code{energy} is the raw mean squared coefficient, so multiplying the image by
+10 multiplies \code{energy} by 100. The added \code{energy_fraction} column is the
+scale-invariant normalization: each band's \code{total_energy} (sum of squared
+summarized coefficients) divided by the total summarized terminal energy,
+i.e. all detail bands at all levels plus the final \code{LL} approximation
+(also returned as \code{ll_total_energy}/\code{ll_energy_fraction}, so detail
+fractions plus \code{ll_energy_fraction} sum to 1 whenever the total is
+positive; fractions are \code{NA} for an all-zero summarized signal).
+
+For odd dimensions under \code{boundary = "reflect"}, the raw \code{energy} and
+\code{total_energy} are energies of the \strong{reflected (boundary-extended)
+signal}, not of the original image alone: the mirrored row/column
+contributes its own squared values, and each band averages over
+\code{ceiling(n/2)} coefficients instead of \code{n/2}. Raw energies are
+therefore \strong{not comparable between even- and odd-sized images} (nor
+between different odd sizes) of the same scene; compare
+\code{energy_fraction}/\code{ll_energy_fraction} instead, which normalize out the
+extension's contribution to the total. The same caution applies level
+by level whenever a coarser \code{LL} grid is odd.
+
+The decimated Haar transform is \strong{not shift-invariant}: coefficients
+are computed on fixed non-overlapping 2 x 2 blocks, so shifting the
+image (or a feature in it) by a single pixel re-pairs every pixel and
+can move energy between bands and levels -- an edge aligned with a
+block boundary produces no level-1 detail, while the same edge shifted
+by one pixel straddles a block and produces strong detail. Compare
+descriptors only for images registered to the same pixel grid and
+parity (same origin, same dimensions), or average descriptors over
+one-pixel shifts when registration cannot be guaranteed.
+
+With \code{mask}, coefficients are still computed from the full image, but the
+summary (and the \code{LL} energy in the denominator) only includes a
+coefficient when at least one pixel of its 2 x 2 support lies inside the
+mask; the mask is propagated to coarser levels by the same any-overlap
+rule on the \code{LL} grid. Included boundary coefficients therefore still
+contain some outside-mask signal; \code{support_mask_fraction} reports, per
+band, the mean fraction of the immediate support (pixels at level 1,
+\code{LL} coefficients thereafter) inside the propagated mask, so the leakage
+is visible rather than hidden.
+}
 \examples{
 pheno_dwt(pheno_data("leaf_gray"), levels=2)$summary
-pheno_dwt(pheno_data("leaf_gray"), levels=3)$summary
+pheno_dwt(pheno_data("leaf_gray"), levels=2,
+          mask=pheno_data("leaf_mask"))$summary
+z <- matrix(0, 33, 33); z[33, 33] <- 1
+pheno_dwt(z, levels=1)$summary
 z <- outer(1:32,1:32,function(i,j) sin(i/3)+cos(j/4)); pheno_dwt(z,2)$summary
 }
 \references{

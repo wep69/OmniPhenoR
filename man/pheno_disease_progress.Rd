@@ -4,7 +4,16 @@
 \alias{pheno_disease_progress}
 \title{Summarize longitudinal disease progress}
 \usage{
-pheno_disease_progress(data, time, severity, group = NULL, onset_threshold = 5)
+pheno_disease_progress(
+  data,
+  time,
+  severity,
+  group = NULL,
+  onset_threshold = 5,
+  severity_max = NULL,
+  severity_scale = NULL,
+  na_action = c("warn", "error", "omit")
+)
 }
 \arguments{
 \item{data}{Data frame containing disease observations.}
@@ -16,12 +25,34 @@ pheno_disease_progress(data, time, severity, group = NULL, onset_threshold = 5)
 \item{group}{Optional grouping columns, typically plant, plot, treatment, or genotype.}
 
 \item{onset_threshold}{Severity threshold used to define onset.}
+
+\item{severity_max}{Maximum of the severity measurement scale (e.g. \code{100}
+for percent severity, \code{1} for a proportion). Required, directly or via
+\code{severity_scale}, for \code{relative_audpc} to be computed.}
+
+\item{severity_scale}{Declared severity scale: \code{"percent"},
+\code{"proportion"}, or a single positive number giving the scale maximum.}
+
+\item{na_action}{How to handle non-finite time/severity observations:
+\code{"warn"} (default) drops them with one warning and bridges the gap
+linearly; \code{"error"} refuses; \code{"omit"} drops them silently.}
 }
 \value{
-A tibble with AUDPC, standardized AUDPC, maximum severity, onset and maximum slope.
+A tibble with AUDPC, standardized AUDPC, relative AUDPC, maximum
+severity, onset and maximum slope.
 }
 \description{
 Summarize longitudinal disease progress
+}
+\details{
+\code{standardized_audpc} is \code{audpc / duration}, i.e. the time-averaged
+severity on the original severity scale. \code{relative_audpc} is
+\code{audpc / (duration * severity_max)}, the fraction of the maximum possible
+AUDPC, and is only computed when the severity scale is declared through
+\code{severity_max} or \code{severity_scale}; otherwise it is \code{NA}. It is never
+normalised by the largest severity observed in a series, which would
+inflate it (by 5x for a series peaking at 20 on a 0--100 scale) and make
+series incomparable.
 }
 \examples{
 d <- pheno_data("disease_series")
@@ -30,4 +61,5 @@ pheno_disease_progress(
   d, "day", "severity", group = c("genotype", "plant_id"), onset_threshold = 10
 )
 pheno_disease_progress(subset(d, genotype == "G1"), "day", "severity", group = "plant_id")
+pheno_disease_progress(d, "day", "severity", group = "plant_id", severity_scale = "percent")
 }

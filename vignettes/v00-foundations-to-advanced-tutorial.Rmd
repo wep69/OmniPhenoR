@@ -18,7 +18,7 @@ vignette: >
 
 **Additional instructional vignette**  
 **Package:** `OmniPhenoR`  
-**Version targeted:** `0.1.0`  
+**Version targeted:** `1.0.0` series  
 **Format:** long-form R Markdown source with executable teaching examples  
 **Purpose:** a practical starting point for students, researchers, reviewers, and analysts who need to move from an RGB plant image to auditable phenotypic traits without losing experimental identity, image-processing settings, or scientific interpretation.
 
@@ -41,7 +41,7 @@ library(OmniPhenoR)
 
 Digital plant phenotyping is deceptively easy to demonstrate and surprisingly difficult to conduct well. A photograph can be converted into a number in a few lines of code, but a scientifically defensible phenotype requires more than a successful function call. The analyst has to know what the experimental unit is, how the image was acquired, whether the color channels are calibrated, which pixels belong to the plant, what a particular index actually means, whether a texture descriptor is sensitive to rotation or scale, and whether the extracted number can still be linked to the correct plot, plant, organ, date, and treatment.
 
-`OmniPhenoR` version 0.1.0 is organized around that chain of reasoning. It is an R-first integrator. The package does not try to replace established projects such as `pliman` for plant-image analysis [@Olivoto2022] or `FIELDimageR` for orthomosaic workflows [@Matias2020]. Instead, it provides a unified public grammar for common phenotyping capabilities, explicit metadata and provenance, deterministic native methods for core tasks, and optional backends when a specialized engine adds scientific value.
+`OmniPhenoR` version 1.0.0 is organized around that chain of reasoning. It is an R-first integrator. The package does not try to replace established projects such as `pliman` for plant-image analysis [@Olivoto2022] or `FIELDimageR` for orthomosaic workflows [@Matias2020]. Instead, it provides a unified public grammar for common phenotyping capabilities, explicit metadata and provenance, deterministic native methods for core tasks, and optional backends when a specialized engine adds scientific value.
 
 The central rule of this tutorial is:
 
@@ -71,7 +71,7 @@ After working through this tutorial, the reader should be able to:
 14. run inspectable workflows instead of opaque pipelines;
 15. execute frozen validation checks and interpret validation as a scientific task rather than a software checkbox;
 16. create figures, audit records, and report skeletons that separate numeric results from presentation;
-17. understand what version 0.1.0 intentionally does not automate and when an optional backend should be preferred;
+17. understand what version 1.0.0 intentionally does not automate and when an optional backend should be preferred;
 18. navigate the 32 implementation blocks without having to learn every function at once.
 
 ---
@@ -1222,12 +1222,14 @@ The plot is a communication layer. The numeric tibble remains the authoritative 
 
 ## 50. Generate a report skeleton
 
-```{r report, eval=FALSE}
+```{r report}
+report_file <- tempfile(fileext = ".md")
 pheno_report(
   health_pipe,
-  file = "leaf_health_report.md",
+  file = report_file,
   title = "Soybean leaf-health phenotyping"
 )
+file.exists(report_file)
 ```
 
 The generated skeleton prompts the analyst to document acquisition, processing decisions, quality control, phenotype results, validation, sensitivity, and reproducibility.

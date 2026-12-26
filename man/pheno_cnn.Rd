@@ -22,7 +22,7 @@ A torch module.
 Construct a compact CNN classification model
 }
 \examples{
-if (requireNamespace("torch", quietly = TRUE)) {
+if (OmniPhenoR:::.pheno_torch_runtime_ok()) {
   c1 <- pheno_cnn(in_channels = 3, classes = 2, base_channels = 4)
   c2 <- pheno_cnn(in_channels = 1, classes = 3, base_channels = 4, dropout = .2)
   class(c1)

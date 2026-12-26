@@ -16,7 +16,10 @@ pheno_from_json(x)
 Import experiment metadata from JSON
 }
 \examples{
-\dontrun{j<-pheno_to_json(pheno_experiment("demo"));pheno_from_json(j)}
-\dontrun{p<-tempfile();pheno_to_json(pheno_experiment("demo"),p);pheno_from_json(p)}
-\dontrun{inherits(pheno_from_json(pheno_to_json(pheno_experiment("x"))),"pheno_experiment")}
+if (requireNamespace("jsonlite", quietly = TRUE)) {
+  j<-pheno_to_json(pheno_experiment("demo")); pheno_from_json(j)
+  p<-tempfile(); pheno_to_json(pheno_experiment("demo"),p); pheno_from_json(p)
+  inherits(pheno_from_json(pheno_to_json(pheno_experiment("x"))),
+           "pheno_experiment")
+}
 }

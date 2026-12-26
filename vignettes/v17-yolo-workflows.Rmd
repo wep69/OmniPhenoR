@@ -85,12 +85,15 @@ The returned masks enter the same canonical morphology path used by other engine
 
 For an orthomosaic or large canopy image:
 
-```{r tiling, eval=FALSE}
+```{r tiling}
+# Teaching image at small tile size; use tile_size = c(1024, 1024) and
+# overlap = c(128, 128) for a real orthomosaic.
 tiles <- pheno_tile(
-  image,
-  tile_size = c(1024, 1024),
-  overlap = c(128, 128)
+  pheno_data("leaf_rgb"),
+  tile_size = c(32, 32),
+  overlap = c(8, 8)
 )
+length(tiles$tiles)
 
 # Run detection per tile with the external model.
 # Then convert tile-local coordinates to full-image coordinates

@@ -69,13 +69,15 @@ training, users can build custom torch data loaders while preserving the
 model-record and prediction interfaces.
 }
 \examples{
-if (requireNamespace("torch", quietly = TRUE)) {
+if (OmniPhenoR:::.pheno_torch_runtime_ok()) {
   imgs <- replicate(4, pheno_data("leaf_rgb"), simplify = FALSE)
   masks <- replicate(4, pheno_data("leaf_mask"), simplify = FALSE)
   ds <- pheno_dl_dataset(imgs, masks, groups = paste0("plant", 1:4))
   sp <- pheno_dl_split(ds, proportions = c(.5,.25,.25), seed = 1)
   # A one-epoch example is intentionally not run during package checks.
 }
+# Model training (not run in checks; needs a working torch runtime
+# and is time-consuming even for one epoch):
 \dontrun{
 fit <- pheno_train(ds, sp, epochs = 1, base_channels = 4, device = "cpu")
 fit$history

@@ -37,7 +37,9 @@ pheno_repeated(
 
 \item{random_slope}{Include a random time slope when supported.}
 
-\item{method}{\code{"REML"} or \code{"ML"} for mixed models.}
+\item{method}{\code{"REML"} or \code{"ML"} for mixed models. The \code{lm} fallback is
+an ordinary-least-squares (ML) fit regardless of \code{method}, and the
+returned object records that effective method.}
 }
 \value{
 A \code{pheno_repeated_fit} object.
@@ -46,6 +48,16 @@ A \code{pheno_repeated_fit} object.
 The function preserves subject identity and exposes the residual correlation
 assumption. \code{nlme} is preferred when correlation structures are required;
 \code{lme4} and an explicit fixed-subject \code{lm} fallback are also available.
+}
+\details{
+\code{treatment}, \code{block}, and \code{subject} are always coerced to factors, so
+numeric treatment/block codes are modelled as categorical levels, not as
+continuous covariates. With \code{engine = "lm"}, subject enters as a fixed
+effect; a treatment (or block) that is constant within subject is then
+aliased with the subject effects and its main effect is not separately
+estimable (the \code{time:treatment} interaction remains estimable). That
+aliasing is reported with a warning naming the aliased coefficients
+instead of being left as silent \code{NA} coefficients.
 }
 \examples{
 d <- subset(pheno_data("growth_series"), trait == "leaf_area")

@@ -30,7 +30,7 @@ phenotyping datasets; it is not claimed to be a universally optimal
 architecture.
 }
 \examples{
-if (requireNamespace("torch", quietly = TRUE)) {
+if (OmniPhenoR:::.pheno_torch_runtime_ok()) {
   m1 <- pheno_unet(in_channels = 3, out_channels = 2, base_channels = 4)
   m2 <- pheno_unet(in_channels = 1, out_channels = 3, base_channels = 4, dropout = 0.1)
   class(m1)

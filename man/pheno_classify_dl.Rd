@@ -37,7 +37,8 @@ img <- pheno_data("leaf_rgb")
 fun <- function(z) c(healthy = .25, diseased = .75)
 c1 <- pheno_classify_dl(img, fun); c1$prediction
 c2 <- pheno_classify_dl(img, fun, classes = c("healthy", "diseased"), qc = FALSE)
-if (requireNamespace("torch", quietly = TRUE)) {
+# Runs only when the torch runtime (Lantern) works; otherwise skipped.
+if (OmniPhenoR:::.pheno_torch_runtime_ok()) {
   net <- pheno_cnn(3, 2, base_channels = 4)
   c3 <- pheno_classify_dl(img, net, classes = c("healthy", "diseased"), device = "cpu")
 }

@@ -63,7 +63,7 @@ When a registered model is used, class order should also be stored in its model 
 
 # 4. Compact CNN reference model
 
-```{r cnn, eval=FALSE}
+```{r cnn, eval=OmniPhenoR:::.pheno_torch_runtime_ok()}
 net <- pheno_cnn(
   in_channels=3,
   classes=3,

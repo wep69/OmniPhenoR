@@ -53,7 +53,7 @@ The `lm` route is primarily a portable teaching and fallback path. It includes t
 
 ## 3. Random intercept and slope with `nlme`
 
-```{r nlme, eval=FALSE}
+```{r nlme, eval=requireNamespace("nlme", quietly=TRUE)}
 m_ar1 <- pheno_repeated(
   d,
   "value",
@@ -79,7 +79,7 @@ The available `nlme` structures include compound symmetry, discrete AR(1), conti
 
 ## 5. Compare candidate structures
 
-```{r compare, eval=FALSE}
+```{r compare, eval=requireNamespace("nlme", quietly=TRUE)}
 m_ind <- pheno_repeated(d,"value","day","treatment","plant_id",
                         engine="nlme",correlation="independence",method="ML")
 m_car <- pheno_repeated(d,"value","day","treatment","plant_id",
@@ -91,7 +91,7 @@ AIC/BIC comparisons are useful but should be combined with residual diagnostics,
 
 ## 6. `lme4` as another mixed-model engine
 
-```{r lme4, eval=FALSE}
+```{r lme4, eval=requireNamespace("lme4", quietly=TRUE)}
 m_lme4 <- pheno_repeated(
   d,"value","day","treatment","plant_id",
   engine="lme4",
@@ -118,7 +118,7 @@ ct$contrasts
 
 The native route is descriptive. Model-based marginal means can be requested through `emmeans` when the fitted model and optional package are available.
 
-```{r emmeans, eval=FALSE}
+```{r emmeans, eval=requireNamespace("nlme", quietly=TRUE) && requireNamespace("emmeans", quietly=TRUE)}
 pheno_time_contrasts(
   m_ar1,
   at = c(14, 28),

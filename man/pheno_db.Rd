@@ -18,7 +18,12 @@ DBI connection.
 Open an optional DuckDB connection
 }
 \examples{
-\dontrun{con <- pheno_db(":memory:"); DBI::dbDisconnect(con, shutdown=TRUE)}
-\dontrun{con <- pheno_db(tempfile(fileext=".duckdb"))}
-\dontrun{pheno_db(":memory:",read_only=FALSE)}
+if (requireNamespace("duckdb", quietly = TRUE) &&
+    requireNamespace("DBI", quietly = TRUE)) {
+  con <- pheno_db(":memory:"); DBI::dbDisconnect(con, shutdown=TRUE)
+  con <- pheno_db(tempfile(fileext=".duckdb"))
+  DBI::dbDisconnect(con, shutdown=TRUE)
+  con <- pheno_db(":memory:", read_only=FALSE)
+  DBI::dbDisconnect(con, shutdown=TRUE)
+}
 }

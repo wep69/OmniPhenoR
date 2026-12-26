@@ -4,14 +4,30 @@
 \alias{pheno_audpc}
 \title{Area under the disease progress curve}
 \usage{
-pheno_audpc(time, severity, relative = FALSE, severity_max = NULL)
+pheno_audpc(
+  time,
+  severity,
+  relative = FALSE,
+  severity_max = NULL,
+  severity_scale = NULL,
+  na_action = c("warn", "error", "omit")
+)
 }
 \arguments{
 \item{time, severity}{Assessment time and severity.}
 
-\item{relative}{Return relative AUDPC.}
+\item{relative}{Return relative AUDPC, \code{audpc / (duration * severity_max)}.}
 
-\item{severity_max}{Maximum severity scale.}
+\item{severity_max}{Maximum of the severity measurement scale (e.g. \code{100}
+for percent severity, \code{1} for a proportion). Required for
+\code{relative = TRUE}, directly or via \code{severity_scale}.}
+
+\item{severity_scale}{Declared severity scale: \code{"percent"},
+\code{"proportion"}, or a single positive number giving the scale maximum.}
+
+\item{na_action}{How to handle non-finite time/severity observations:
+\code{"warn"} (default) drops them with a warning and bridges the gap
+linearly; \code{"error"} refuses; \code{"omit"} drops them silently.}
 }
 \value{
 Numeric scalar.
@@ -19,8 +35,18 @@ Numeric scalar.
 \description{
 Area under the disease progress curve
 }
+\details{
+Relative AUDPC is defined against the maximum of the measurement scale,
+never against the largest severity observed in the series. Normalising
+by the observed maximum inflates the result by
+\code{severity_max / max(severity)} -- 5x for a series peaking at 20 on a
+0--100 percent scale -- and makes series with different peaks
+incomparable, so \code{relative = TRUE} without a declared scale
+(\code{severity_max} or \code{severity_scale}) is an error.
+}
 \examples{
 pheno_audpc(c(0,7,14),c(0,10,40))
 pheno_audpc(c(0,7,14),c(0,.1,.4),relative=TRUE,severity_max=1)
+pheno_audpc(c(0,7,14),c(0,10,40),relative=TRUE,severity_scale="percent")
 pheno_audpc(c(0,5,12,20),c(1,8,22,45))
 }

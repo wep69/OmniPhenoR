@@ -10,7 +10,9 @@ pheno_brapi(base_url, token = NULL, version = "2.1")
 \item{base_url}{BrAPI server base URL.}
 
 \item{token}{Optional bearer token; preferably leave \code{NULL} and manage
-credentials outside package objects.}
+credentials outside package objects. The token is never shown by
+\code{print()} (it is reported only as \verb{<redacted>}/\verb{<none>}), but it is still
+stored in the object, so \code{str()}/\code{dput()}/\code{saveRDS()} would expose it.}
 
 \item{version}{BrAPI major/minor version.}
 }

@@ -22,5 +22,6 @@ Write a phenotype table using an explicit backend
 \examples{
 p<-tempfile(fileext=".rds");pheno_table_write(data.frame(x=1:3),p,"rds")
 p2<-tempfile(fileext=".csv");pheno_table_write(data.frame(x=1:3),p2,"csv")
-\dontrun{pheno_table_write(data.frame(x=1:3),tempfile(fileext=".parquet"),"parquet")}
+if (requireNamespace("arrow", quietly = TRUE))
+  pheno_table_write(data.frame(x=1:3),tempfile(fileext=".parquet"),"parquet")
 }

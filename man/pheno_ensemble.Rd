@@ -4,20 +4,57 @@
 \alias{pheno_ensemble}
 \title{Ensemble masks or object detections}
 \usage{
-pheno_ensemble(..., threshold = 0.5, iou_threshold = 0.5)
+pheno_ensemble(
+  ...,
+  threshold = 0.5,
+  iou_threshold = 0.5,
+  ties = c("negative", "positive", "error")
+)
 }
 \arguments{
 \item{...}{Predictions/detections.}
 
-\item{threshold}{Fraction of mask votes required for consensus.}
+\item{threshold}{Mean vote/probability required for consensus; a single
+number in (0, 1]. A pixel must exceed it, subject to \code{ties}, except
+that \code{threshold = 1} is met exactly by unanimity (see Details).}
 
-\item{iou_threshold}{IoU threshold for detection merging.}
+\item{iou_threshold}{IoU threshold for detection merging; a single number
+in [0, 1].}
+
+\item{ties}{Policy for pixels exactly at \code{threshold}: \code{"negative"}
+(default), \code{"positive"}, or \code{"error"}.}
 }
 \value{
 Consensus prediction or merged detections.
 }
 \description{
-Ensemble masks or object detections
+Mask inputs may be logical masks, numeric matrices, or \code{pheno_prediction}
+objects. A numeric matrix with values in [0, 1] is read as a foreground
+probability map and contributes that probability as a soft vote (a 0/1
+matrix is therefore an ordinary mask vote); values outside [0, 1] or
+\code{NA} are errors rather than being thresholded silently. A
+\code{pheno_prediction} with a probability matrix, or an \verb{H x W x 2}
+probability array (second channel = foreground, the package convention),
+likewise contributes its probability; without probabilities its mask is
+the vote. \verb{H x W x C} probability arrays with \code{C > 2} are averaged over
+models and the consensus is the per-pixel argmax class, with exact
+argmax ties returned as \code{NA} (and warned about) instead of silently
+picking the first class.
+}
+\details{
+A pixel whose mean vote/probability is exactly \code{threshold} is a tie.
+Ties do \strong{not} become positive silently: by default (\code{ties = "negative"}) they are negative, \code{ties = "positive"} restores the old
+\verb{>= threshold} rule, and \code{ties = "error"} stops. Whenever ties occur
+under the first two policies a warning reports how many, and the count
+and policy are recorded in the result provenance.
+
+One declared exception: \code{threshold = 1} means unanimity is required
+\strong{and sufficient}. A pixel with mean vote/probability exactly 1 (every
+input votes foreground, or probability 1 throughout) is positive under
+every \code{ties} policy, is not counted as a tie, and does not trigger the
+tie warning or the \code{ties = "error"} stop; any mean below 1 is
+negative. Without this exception unanimity could never be positive,
+since no mean can exceed 1.
 }
 \examples{
 m<-pheno_data("leaf_mask"); pheno_ensemble(m,m,threshold=.5)

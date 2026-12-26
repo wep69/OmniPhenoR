@@ -1,0 +1,36 @@
+## Dynamic citation: authors (including ORCIDs), title, version and URL are
+## read from the installed package DESCRIPTION at citation() time, so this
+## file never drifts from the released metadata. No identifier is hard-coded
+## here beyond what DESCRIPTION declares.
+authors <- eval(parse(text = meta$`Authors@R`))
+year <- if (!is.null(meta$Date) && nzchar(meta$Date)) {
+  sub("-.*$", "", meta$Date)
+} else {
+  format(Sys.Date(), "%Y")
+}
+url <- trimws(strsplit(meta$URL, ",", fixed = TRUE)[[1]][1])
+orcids <- vapply(authors, function(p) {
+  o <- p$comment[["ORCID"]]
+  if (is.null(o) || !nzchar(o)) NA_character_ else o
+}, character(1))
+author_text <- paste(
+  ifelse(is.na(orcids),
+         format(authors, include = c("given", "family")),
+         paste0(format(authors, include = c("given", "family")),
+                " (ORCID: ", orcids, ")")),
+  collapse = ", "
+)
+
+bibentry(
+  bibtype = "Manual",
+  title = paste0(meta$Package, ": ", meta$Title),
+  author = authors,
+  year = year,
+  note = paste0("R package version ", meta$Version),
+  url = url,
+  textVersion = paste0(
+    author_text,
+    " (", year, "). ", meta$Package, ": ", meta$Title,
+    ". R package version ", meta$Version, ". ", url, "."
+  )
+)

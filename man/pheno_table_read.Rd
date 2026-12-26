@@ -21,5 +21,8 @@ Read a phenotype table
 p<-tempfile(fileext=".rds");saveRDS(data.frame(x=1:3),p);pheno_table_read(p,"rds")
 p2<-tempfile(fileext=".csv");utils::write.csv(data.frame(x=1:3),p2,row.names=FALSE)
 pheno_table_read(p2,"csv")
-\dontrun{pheno_table_read("traits.parquet","parquet")}
+if (requireNamespace("arrow", quietly = TRUE)) {
+  pp<-tempfile(fileext=".parquet")
+  pheno_table_write(data.frame(x=1:3),pp,"parquet"); pheno_table_read(pp,"parquet")
+}
 }

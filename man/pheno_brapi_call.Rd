@@ -33,5 +33,6 @@ in examples, tests, and vignettes.
 \examples{
 c<-pheno_brapi("https://example.org");pheno_brapi_call(c,"/brapi/v2/studies")
 pheno_brapi_call(c,"/brapi/v2/observations","POST",body=list(observationDbId="x"))
+# Live network call (not run in checks; needs a real BrAPI server):
 \dontrun{pheno_brapi_call(c,"/brapi/v2/studies",dry_run=FALSE)}
 }

@@ -24,6 +24,7 @@ pheno_workflow <- function(name=c("leaf_area","leaf_health","leaf_texture","cano
   structure(list(name=name,steps=steps,version="0.2.0"),class="pheno_workflow")
 }
 
+#' @rdname pheno-print-core
 #' @export
 print.pheno_workflow <- function(x,...) {cat("<pheno_workflow>",x$name,"\n  steps:",paste(names(x$steps),collapse=" -> "),"\n  version:",x$version,"\n");invisible(x)}
 
@@ -65,6 +66,7 @@ pheno_pipeline <- function(x,workflow="leaf_health",overrides=list(),model=NULL)
   structure(list(workflow=wf$name,results=res,settings=st,audit=pheno_audit()),class="pheno_pipeline")
 }
 
+#' @rdname pheno-print-core
 #' @export
 print.pheno_pipeline <- function(x,...) {cat("<pheno_pipeline>",x$workflow,"\n  results:",paste(names(x$results),collapse=", "),"\n");invisible(x)}
 

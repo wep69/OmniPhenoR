@@ -75,14 +75,16 @@ co$annotations[[1]]
 
 Writing JSON requires the optional `jsonlite` package:
 
-```{r coco-json, eval=FALSE}
+```{r coco-json, eval=requireNamespace("jsonlite", quietly=TRUE)}
+annotations_file <- tempfile(fileext = ".json")
 pheno_to_coco(
   d,
   image_id=1,
   image_width=120,
   image_height=100,
-  file="annotations.json"
+  file=annotations_file
 )
+file.exists(annotations_file)
 ```
 
 ## 4. COCO import

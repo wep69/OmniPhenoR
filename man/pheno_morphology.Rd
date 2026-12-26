@@ -23,6 +23,32 @@ Calculates object area, perimeter, bounding dimensions, centroid, equivalent
 diameter, circularity, aspect ratio, and ellipse-based eccentricity. Physical
 scale is propagated when a \code{pheno_calibrate_scale()} object is supplied.
 }
+\details{
+Perimeter is estimated with the Crofton formula, not by counting exposed
+pixel edges. Counting 4-neighbour edges overestimates the perimeter of a
+large disc by a factor of about \code{4/pi}, so a perfect disc would score a
+circularity of only about 0.62. Here, boundary transitions are counted
+along scan lines in eight directions (steps \verb{(0,1)}, \verb{(1,2)}, \verb{(1,1)},
+\verb{(2,1)}, \verb{(1,0)}, \verb{(2,-1)}, \verb{(1,-1)}, \verb{(1,-2)}); for each direction the
+transition count divided by the step length estimates the Crofton
+intersection integral, and the perimeter is half its trapezoidal integral
+over direction angle in \verb{[0, pi)}. This converges to the Euclidean
+perimeter for large smooth shapes (a disc of radius 40 px recovers
+\code{2*pi*r} within about 0.5\%, circularity about 0.99) and also counts hole
+boundaries. It is still a discretisation estimator: axis-aligned squares
+are underestimated by roughly 2--6\% (more for very small objects), and
+one-pixel-wide structures are underestimated, so \code{circularity} is capped
+at 1 and shape values for objects of a few pixels should not be
+over-interpreted.
+
+\code{aspect_ratio} is the ratio of the ellipse major to minor axis
+(\code{major_axis_px / minor_axis_px}, always \verb{>= 1} when defined) and is
+therefore invariant to object rotation. The axis-aligned bounding-box
+ratio is reported separately as \code{bbox_aspect_ratio}
+(\code{bbox_width_px / bbox_height_px}); the two coincide only for
+axis-aligned objects. \code{aspect_ratio} is \code{NA} for degenerate objects with
+a zero minor axis (single pixel or straight line of pixels).
+}
 \examples{
 pheno_morphology(pheno_data("leaf_mask"))
 sc <- pheno_calibrate_scale(100, 50, "mm"); pheno_morphology(pheno_data("leaf_mask"), scale=sc)

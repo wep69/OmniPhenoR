@@ -9,24 +9,30 @@ pheno_tidy(data, subject, time, value, trait = NULL)
 \arguments{
 \item{data}{Long-form data frame.}
 
-\item{subject}{Subject identifier.}
+\item{subject}{Subject identifier column.}
 
 \item{time}{Time column.}
 
 \item{value}{Value column.}
 
-\item{trait}{Optional trait column. If supplied, summaries are generated for
-each subject-trait combination and widened into prefixed columns.}
+\item{trait}{Optional trait column. If supplied, summaries are generated
+for each subject-trait combination and widened into prefixed columns
+(including \verb{<trait>_minimum}, \verb{<trait>_n}, \verb{<trait>_n_na},
+\verb{<trait>_time_min}, \verb{<trait>_time_max}).}
 }
 \value{
-A tidy subject-level phenotype table.
+A tidy subject-level phenotype table (tibble).
 }
 \description{
-Convert dynamic analyses to one-row-per-subject trait tables
+Summaries are consistent with and without \code{trait}: \code{minimum} is always
+present, and every subject (or subject-trait) row declares \code{n}, \code{n_na}
+and the observed time span. Missing values are never silent: their count
+is in the table and a warning is issued; AUC bridges gaps linearly
+between neighbouring finite observations (declared in the warning).
 }
 \examples{
 d <- pheno_data("growth_series")
-pheno_tidy(d,"plant_id","day","value","trait")
-pheno_tidy(subset(d,trait=="leaf_area"),"plant_id","day","value")
-head(pheno_tidy(d,"plant_id","day","value","trait"),3)
+pheno_tidy(d, "plant_id", "day", "value", "trait")
+pheno_tidy(subset(d, trait == "leaf_area"), "plant_id", "day", "value")
+head(pheno_tidy(d, "plant_id", "day", "value", "trait"), 3)
 }

@@ -19,7 +19,9 @@ This function creates a compact JSON-LD document using schema.org terms for
 dataset-level discovery. It is not a complete domain ontology mapping.
 }
 \examples{
-\dontrun{pheno_to_jsonld(pheno_experiment("demo","Demo dataset"))}
-\dontrun{pheno_to_jsonld(pheno_experiment("demo"),tempfile(fileext=".jsonld"))}
-\dontrun{grepl("Dataset",pheno_to_jsonld(pheno_experiment("demo")))}
+if (requireNamespace("jsonlite", quietly = TRUE)) {
+  pheno_to_jsonld(pheno_experiment("demo","Demo dataset"))
+  pheno_to_jsonld(pheno_experiment("demo"),tempfile(fileext=".jsonld"))
+  grepl("Dataset",pheno_to_jsonld(pheno_experiment("demo")))
+}
 }

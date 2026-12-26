@@ -21,6 +21,9 @@ Open a large external dataset
 p<-tempfile(fileext=".csv")
 utils::write.csv(data.frame(x=1:3),p,row.names=FALSE)
 pheno_dataset(p,"csv")
-\dontrun{pheno_dataset("traits/","parquet")}
-\dontrun{pheno_dataset("traits.parquet","parquet")}
+if (requireNamespace("arrow", quietly = TRUE)) {
+  pp<-tempfile(fileext=".parquet")
+  pheno_table_write(data.frame(x=1:3),pp,"parquet")
+  pheno_dataset(pp,"parquet")
+}
 }

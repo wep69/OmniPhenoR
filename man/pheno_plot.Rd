@@ -8,7 +8,8 @@ pheno_plot(
   x,
   type = c("image", "mask", "index", "texture"),
   index = "ExG",
-  texture_method = "gabor"
+  texture_method = "gabor",
+  image = NULL
 )
 }
 \arguments{
@@ -16,20 +17,27 @@ pheno_plot(
 
 \item{type}{Plot type: \code{"image"}, \code{"mask"}, \code{"index"}, or \code{"texture"}.}
 
-\item{index}{RGB index when \code{type = "index"}.}
+\item{index}{RGB index when \code{type = "index"}. Passing a texture method
+positionally here is an error, not a silent default.}
 
 \item{texture_method}{Texture result name when \code{type = "texture"}.}
+
+\item{image}{Optional RGB array drawn under a mask.}
 }
 \value{
 A ggplot object.
 }
 \description{
-Creates publication-oriented diagnostic plots while preserving the numeric
-result object separately. Version 0.1.0 supports RGB images, masks, one RGB
-index layer, and Gabor/GLCM texture summaries.
+Convenience wrapper around the \code{autoplot()} methods: RGB images, masks,
+one RGB index layer, and every stored texture method. Figures use the
+package theme and colourblind-safe palette, carry titles/captions
+declaring missing values, and large rasters are downsampled for display
+with a warning (the stored object is unchanged).
 }
 \examples{
-pheno_plot(pheno_data("leaf_rgb"),"image")
-pheno_plot(pheno_segment(pheno_data("leaf_rgb")),"mask")
-pheno_plot(pheno_data("leaf_rgb"),"index",index="ExG")
+pheno_plot(pheno_data("leaf_rgb"), "image")
+pheno_plot(pheno_segment(pheno_data("leaf_rgb")), "mask")
+pheno_plot(pheno_data("leaf_rgb"), "index", index = "ExG")
+pheno_plot(pheno_texture(pheno_data("leaf_gray"), "lbp"),
+           "texture", texture_method = "lbp")
 }

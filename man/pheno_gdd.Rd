@@ -10,7 +10,8 @@ pheno_gdd(
   base = 0,
   upper = NULL,
   method = c("mean_clip", "individual_clip"),
-  cumulative = TRUE
+  cumulative = TRUE,
+  na_action = c("propagate", "error", "zero")
 )
 }
 \arguments{
@@ -23,6 +24,14 @@ pheno_gdd(
 \item{method}{\code{mean_clip} or \code{individual_clip}.}
 
 \item{cumulative}{Return accumulated values.}
+
+\item{na_action}{How to handle days with non-finite \code{tmin}/\code{tmax}:
+\code{"propagate"} (default) warns and returns \code{NA} for those days, and for
+cumulative GDD every accumulated value from the first missing day
+onward is \code{NA} (an accumulated total with an unknown daily increment
+is itself unknown); \code{"error"} refuses; \code{"zero"} treats missing days as
+contributing zero degree-days (explicit opt-in to the historical
+behaviour, which silently underestimates accumulated GDD).}
 }
 \value{
 Numeric vector.

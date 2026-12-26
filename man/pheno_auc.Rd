@@ -10,7 +10,8 @@ pheno_auc(
   value = NULL,
   from = NULL,
   to = NULL,
-  standardized = FALSE
+  standardized = FALSE,
+  na_action = c("warn", "error", "omit")
 )
 }
 \arguments{
@@ -25,6 +26,12 @@ pheno_auc(
 \item{to}{Optional upper integration bound.}
 
 \item{standardized}{Divide AUC by the integration duration.}
+
+\item{na_action}{How to handle non-finite time/value observations:
+\code{"warn"} (default) drops them with a warning and the trapezoid bridges
+the gap linearly between neighbouring finite observations; \code{"error"}
+refuses to integrate; \code{"omit"} drops them silently (explicit opt-in to
+the historical behaviour).}
 }
 \value{
 Numeric area under the curve.

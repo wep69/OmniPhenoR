@@ -10,10 +10,35 @@ pheno_repeated_compare(...)
 \item{...}{\code{pheno_repeated_fit} objects or underlying fitted model objects.}
 }
 \value{
-A tibble containing AIC, BIC and log-likelihood where available.
+A tibble containing AIC, BIC, log-likelihood, estimation method,
+and fixed-effects formula where available.
 }
 \description{
 Compare repeated-measures model candidates
+}
+\details{
+Information criteria are only comparable under a common likelihood, so
+invalid comparisons are refused rather than tabulated: mixing ML and
+REML fits is an error (the \code{lm} fallback counts as ML; an \code{mgcv::gam}
+fitted with \code{method = "REML"}/\code{"P-REML"}/\code{"fREML"} counts as REML, not
+ML, even though it inherits from \code{lm}, and a \code{gam} fitted by GCV is
+reported as method-unknown with a warning), REML fits with different
+fixed-effects structures are an error (refit with \code{method = "ML"} to
+compare fixed effects; REML remains valid for comparing
+random/correlation structures under identical fixed effects), and fits
+with different responses or different numbers of observations are an
+error. Fixed-effects structures are compared after canonicalisation --
+interaction components are sorted (\code{day:trt} equals \code{trt:day}) and
+\code{I()} wrappers are removed (\code{I(day)} equals \code{day}, \code{I(day^2)} equals
+\code{day^2}) -- so merely respelling the same structure is not refused.
+
+Same response name and same \code{n} are not enough: the response \strong{values}
+actually fitted (taken from each fit's model frame, in fitted order)
+must agree, and so must the prior weights. Two fits to different data
+that happen to share a response name and sample size, or one weighted
+and one unweighted fit, are therefore refused rather than tabulated.
+If a fit's model frame cannot be recovered, a warning states that this
+data/weights comparability was not verified for it.
 }
 \examples{
 d <- subset(pheno_data("growth_series"), trait == "leaf_area")

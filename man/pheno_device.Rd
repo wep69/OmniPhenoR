@@ -18,5 +18,5 @@ Resolve the compute device
 \examples{
 pheno_device("auto")
 pheno_device("cpu")
-if (requireNamespace("torch", quietly = TRUE)) pheno_device("auto")
+if (OmniPhenoR:::.pheno_torch_runtime_ok()) pheno_device("auto")
 }

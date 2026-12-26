@@ -225,8 +225,10 @@ A methods figure should show enough intermediate layers to reveal how the phenot
 
 # 18. Report skeleton
 
-```{r report, eval=FALSE}
-pheno_report(p,"leaf_health_report.md","Leaf health phenotyping")
+```{r report}
+report_file <- tempfile(fileext = ".md")
+pheno_report(p, report_file, "Leaf health phenotyping")
+file.exists(report_file)
 ```
 
 # 19. Validation design for disease studies

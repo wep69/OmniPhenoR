@@ -20,7 +20,9 @@ JSON text invisibly or character string.
 Export experiment metadata as JSON
 }
 \examples{
-\dontrun{pheno_to_json(pheno_experiment("demo"))}
-\dontrun{pheno_to_json(pheno_experiment("demo"),tempfile(fileext=".json"))}
-\dontrun{pheno_from_json(pheno_to_json(pheno_experiment("demo"))) }
+if (requireNamespace("jsonlite", quietly = TRUE)) {
+  pheno_to_json(pheno_experiment("demo"))
+  pheno_to_json(pheno_experiment("demo"),tempfile(fileext=".json"))
+  pheno_from_json(pheno_to_json(pheno_experiment("demo")))
+}
 }

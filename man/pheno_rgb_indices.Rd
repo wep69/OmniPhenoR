@@ -48,6 +48,31 @@ retained as an alias of canonical \code{NGRDI}.
 The registry deliberately includes several historical color indices whose
 numerical magnitude depends on image scaling. Use the catalog's \code{scaling}
 field when comparing studies.
+
+\code{CIVE} itself keeps its historical byte-scale definition
+(\verb{0.441R - 0.811G + 0.385B + 18.78745} on 0--255 channels, magnitude of
+order 100). The composite indices \code{COM1} and \code{COM2}, however, combine
+\code{CIVE} with the unit-scale indices \code{ExG}, \code{ExGR}, and \code{VEG}; adding the
+byte-scale \code{CIVE} directly would let it swamp the other terms by two
+orders of magnitude. \code{COM1}/\code{COM2} therefore use the unit-scale
+normalisation \verb{CIVE/255 = 0.441r - 0.811g + 0.385b + 18.78745/255}
+(with \code{r}, \code{g}, \code{b} the 0--1 channels), so every term is of order 1 and
+the composites are representation-consistent between unit and byte
+inputs. Values of \code{COM1}/\code{COM2} are not comparable with software that
+sums the unnormalised byte-scale \code{CIVE}.
+
+The \code{VEG} term inside \code{COM1}/\code{COM2} is likewise guarded against its
+singularity: standalone \verb{VEG = G/(R^0.667 B^0.333)} diverges as \code{R} or
+\code{B} approaches zero (a pixel with \code{B = 0} gives \code{VEG} of order
+1e4--1e9 depending on \code{eps}), which would swamp every other composite
+term. Only inside the composites, the normalised (0--1) denominator
+channels are floored at one quantisation step of an 8-bit image,
+\code{VEG_q = Gu/(max(Ru, 1/255)^0.667 * max(Bu, 1/255)^0.333)}, so the term
+is bounded (\code{VEG_q <= 255} for \code{Gu <= 1}, attained only at
+\code{Ru = Bu = 0}) and representation-consistent between unit and byte
+inputs. Standalone \code{VEG} keeps its original unfloored definition; only
+the composite term is floored, and \code{COM1}/\code{COM2} are therefore not
+comparable with software that inserts the raw singular \code{VEG}.
 }
 \examples{
 img <- pheno_data("leaf_rgb")

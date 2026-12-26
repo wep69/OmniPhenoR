@@ -4,25 +4,79 @@
 \alias{pheno_time_bootstrap}
 \title{Bootstrap a longitudinal statistic by biological subject}
 \usage{
-pheno_time_bootstrap(data, subject, statistic, R = 200L, seed = 123)
+pheno_time_bootstrap(
+  data,
+  subject,
+  statistic,
+  R = 200L,
+  seed = 123,
+  level = 0.95,
+  method = c("percentile", "bca", "basic"),
+  strata = NULL
+)
 }
 \arguments{
 \item{data}{Long-form data frame.}
 
-\item{subject}{Subject/plot identifier to resample as whole clusters.}
+\item{subject}{Subject/plot identifier column to resample as whole
+clusters. Must not contain \code{NA}.}
 
 \item{statistic}{Function receiving a bootstrapped data frame and returning
-a numeric vector.}
+a numeric vector of fixed length. In bootstrapped data the subject
+column is character, with resampled copies suffixed \verb{_boot<i>} so copies
+of the same subject stay distinct.}
 
-\item{R}{Number of bootstrap replicates.}
+\item{R}{Number of bootstrap replicates; a single positive integer.}
 
-\item{seed}{Random seed.}
+\item{seed}{Random seed, or \code{NULL} to use the current RNG stream.}
+
+\item{level}{Confidence level, a single number in (0, 1).}
+
+\item{method}{Interval method: \code{"percentile"}, \code{"bca"}, or \code{"basic"}.}
+
+\item{strata}{Optional stratification: a column name in \code{data} or a vector
+of length \code{nrow(data)}. Must be constant within subject, with at least
+two subjects per stratum; subjects are then resampled within strata so
+stratum sizes are preserved in every replicate.}
 }
 \value{
-A list containing original estimate, bootstrap replicates and percentile intervals.
+A list with \code{estimate}, \code{replicates} (R x statistic matrix),
+\code{interval} (tibble with statistic, lower, upper, level, method,
+method_used, estimate, bootstrap \code{se}, \code{mcse}, \code{R}, \code{R_effective}, and
+\code{R_failed}), plus \code{level}, \code{method}, \code{n_subjects}, \code{strata_sizes}
+(or \code{NULL}), and \code{seed}.
 }
 \description{
-Bootstrap a longitudinal statistic by biological subject
+Resamples whole subjects (clusters) with replacement, so within-subject
+dependence over time is preserved. Optionally resamples within strata
+(for example treatment groups), which keeps every stratum represented in
+every replicate; without \code{strata}, a small group can vanish from a
+replicate and a group contrast then returns \code{NA} for that replicate.
+}
+\details{
+Intervals are percentile (default), basic (pivotal), or BCa
+(bias-corrected and accelerated, with a leave-one-subject-out jackknife
+for the acceleration). With few subjects all three can undercover --
+percentile intervals in particular are known to fall below nominal
+coverage with small numbers of clusters -- so the function warns when
+there are fewer than 20 subjects, or fewer than 10 subjects in any
+stratum, and the interval should then be read as approximate. If BCa
+cannot be computed for a statistic (for example all replicates on one
+side of the estimate, or a degenerate jackknife), that statistic falls
+back to the percentile interval, with a warning and \code{method_used}
+recording the fallback.
+
+Replicates in which \code{statistic} errors or returns \code{NA}/non-finite values
+are kept as \code{NA}, counted in \code{R_effective}/\code{R_failed}, and reported with a
+warning instead of being dropped silently; intervals use the effective
+replicates only. \code{mcse} is the Monte Carlo standard error of the
+bootstrap mean, \code{se / sqrt(R_effective)}, and gauges simulation noise at
+the chosen \code{R}.
+
+The caller's random-number state is preserved: \code{seed} makes the
+replicates reproducible without destroying \code{.Random.seed} in the global
+environment. Use \code{seed = NULL} to draw from the current RNG stream (which
+then advances as usual).
 }
 \examples{
 d <- subset(pheno_data("growth_series"),trait=="leaf_area")
@@ -34,4 +88,9 @@ stat_auc <- function(z) {
 }
 pheno_time_bootstrap(d, "plant_id", stat_auc, R = 10)
 pheno_time_bootstrap(d,"plant_id",function(z)c(n=nrow(z)),R=5)
+}
+\references{
+Efron B, Tibshirani RJ (1993). \emph{An Introduction to the Bootstrap}.
+Chapman and Hall. (Percentile, basic, and BCa intervals; cluster
+resampling.)
 }

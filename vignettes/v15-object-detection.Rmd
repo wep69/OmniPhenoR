@@ -153,7 +153,7 @@ A box area is not a leaf area. Box width and height may be useful descriptors, b
 
 For image-coordinate visualization and joins:
 
-```{r detection-sf, eval=FALSE}
+```{r detection-sf, eval=requireNamespace("sf", quietly=TRUE)}
 boxes_sf <- pheno_detection_to_sf(d)
 plot(boxes_sf["class"])
 ```

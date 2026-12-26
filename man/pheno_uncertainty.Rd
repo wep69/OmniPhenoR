@@ -15,7 +15,7 @@ pheno_uncertainty(
 
 \item{method}{\code{"entropy"}, \code{"margin"}, or \code{"confidence"}.}
 
-\item{eps}{Numerical tolerance.}
+\item{eps}{Numerical tolerance; see Details.}
 }
 \value{
 Numeric scalar or matrix, with summary attributes for image outputs.
@@ -25,6 +25,16 @@ Computes uncertainty from class probabilities. For segmentation arrays,
 metrics are calculated pixel-wise. Entropy is normalized to 0--1 when more
 than one class is present. Margin uncertainty is \code{1 - (p1 - p2)} for the two
 largest class probabilities.
+}
+\details{
+Probabilities are validated, not repaired: values outside [0, 1],
+\code{NA}/\code{NaN}/infinite values, and class distributions that do not sum to 1
+are errors. The only correction applied is for floating-point rounding:
+deviations of at most \code{max(eps, 1e-5)} are clipped/renormalised. A matrix
+is a single-class (Bernoulli) probability map, so its entries must lie in
+[0, 1] but need not sum to anything; a vector is one class distribution
+and an \verb{H x W x C} array holds one distribution per pixel, both of which
+must sum to 1 over classes.
 }
 \examples{
 pheno_uncertainty(c(.8, .2), "entropy")
